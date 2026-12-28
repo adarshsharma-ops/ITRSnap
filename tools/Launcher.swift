@@ -9,6 +9,17 @@ final class Launcher: NSObject, NSApplicationDelegate {
     let testing = CommandLine.arguments.contains("--self-test")
     let resources = Bundle.main.resourceURL!.appendingPathComponent("Workspace")
     func applicationDidFinishLaunching(_ notification: Notification) {
+        #if ITRSNAP_BUNDLED
+        // The public download always uses its own runtime, including during tests.
+        let runtime = Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/node")
+        guard FileManager.default.isExecutableFile(atPath: runtime.path),
+              runtime.resolvingSymlinksInPath().path == runtime.path else {
+            failure("This installation is incomplete. Reinstall ITRSnap from the official release.")
+            return
+        }
+        child.executableURL = runtime
+        #else
+        // The optional source-only build uses an existing local installation.
         let candidates = ["/opt/homebrew/bin/node", "/usr/local/bin/node",
                           "/opt/local/bin/node", "/usr/bin/node"]
         guard let path = candidates.first(where: { FileManager.default.isExecutableFile(atPath: $0) }) else {
@@ -16,10 +27,12 @@ final class Launcher: NSObject, NSApplicationDelegate {
             return
         }
         child.executableURL = URL(fileURLWithPath: path)
-        child.arguments = [resources.appendingPathComponent("portal/start.cjs").path] + (testing ? ["--self-test"] : [])
+        #endif
+        child.arguments = ["--no-global-search-paths", resources.appendingPathComponent("portal/start.cjs").path] + (testing ? ["--self-test"] : [])
         child.currentDirectoryURL = resources
         var env = ProcessInfo.processInfo.environment
-        for key in ["NODE_OPTIONS", "NODE_PATH", "DEBUG", "PWDEBUG", "NODE_DEBUG", "PW_PROFILE_DIR"] {
+        for key in ["NODE_OPTIONS", "NODE_PATH", "DEBUG", "PWDEBUG", "NODE_DEBUG", "PW_PROFILE_DIR", "NODE_V8_COVERAGE",
+                    "NODE_COMPILE_CACHE", "NODE_REDIRECT_WARNINGS", "PLAYWRIGHT_BROWSERS_PATH"] {
             env.removeValue(forKey: key)
         }
         env["ITRSNAP_LAUNCHER"] = "1"
@@ -28,7 +41,7 @@ final class Launcher: NSObject, NSApplicationDelegate {
         child.terminationHandler = { [weak self] process in
             DispatchQueue.main.async {
                 if process.terminationStatus == 0 { NSApp.terminate(nil) }
-                else { self?.failure("Check that Chrome or Microsoft Edge and a current Node.js release are installed. You can still review documents offline.") }
+                else { self?.failure("The connected window needs Chrome or Microsoft Edge. You can open ITRSnap in your default browser to review local documents.") }
             }
         }
         do { try child.run() }

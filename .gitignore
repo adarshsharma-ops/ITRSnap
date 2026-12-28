@@ -23,16 +23,22 @@
 !/tools/*.swift
 !/tools/*.cjs
 !/tools/*.py
+!/tools/windows/
+!/tools/windows/Build.ps1
+!/tools/windows/ITRSnap.iss
+!/tools/windows/Launcher.cs
 !/vendor/
 !/vendor/NOTICES.txt
 !/.github/
 !/.github/workflows/
 !/.github/workflows/ci.yml
+!/.github/workflows/desktop.yml
 !/.github/ISSUE_TEMPLATE/
 !/.github/ISSUE_TEMPLATE/bug_report.yml
 !/.github/PULL_REQUEST_TEMPLATE.md
 
 # Generated outputs, local workspaces and sensitive files
+/dist/
 node_modules/
 private/
 .previous-build/

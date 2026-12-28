@@ -2,7 +2,24 @@
 
 **Check an Indian income tax return on your own computer.** Compare Form 16, AIS and Form 26AS, review investment income, and look for gaps in past foreign asset disclosures. Start with the fictional example to see how the checks work.
 
-[Download the browser app](https://github.com/adarshsharma-ops/ITRSnap/releases/latest/download/ITRSnap.html) · [Release notes and checksum](https://github.com/adarshsharma-ops/ITRSnap/releases/latest) · [Build from source](#build-from-source) · [MIT license](LICENSE)
+## Downloads
+
+The desktop versions include Node.js. You do not need to install it separately, use a terminal or build the app yourself.
+
+| Download | How to install |
+|---|---|
+| [Mac · Apple Silicon](https://github.com/adarshsharma-ops/ITRSnap/releases/latest/download/ITRSnap-macOS-arm64.dmg) | Open the disk image, drag ITRSnap to Applications, then eject the image. |
+| [Mac · Intel](https://github.com/adarshsharma-ops/ITRSnap/releases/latest/download/ITRSnap-macOS-x64.dmg) | Open the disk image, drag ITRSnap to Applications, then eject the image. |
+| [Windows · x64](https://github.com/adarshsharma-ops/ITRSnap/releases/latest/download/ITRSnap-Windows-x64-Setup.exe) | Run Setup for your Windows account. Open ITRSnap from the Start menu. |
+| [Browser · offline HTML](https://github.com/adarshsharma-ops/ITRSnap/releases/latest/download/ITRSnap.html) | Save the file and open it in a current desktop browser. No installation is needed. |
+
+**Choosing a Mac download** — Open the Apple menu → About This Mac. Choose Apple Silicon if you see an Apple M-series chip, or Intel if you see an Intel processor. The disk images require macOS 13.5 or later. The Windows installer targets 64-bit Windows 10 and 11.
+
+**Before you install** — These community builds have no verified publisher certificate. Apple has not notarised the Mac apps, and the Windows installer is unsigned. Your system may warn or block installation. Check the [release notes and SHA-256 checksums](https://github.com/adarshsharma-ops/ITRSnap/releases/latest) before opening a download. If installation is blocked, use the offline browser app and keep your security settings enabled.
+
+**Connected features** use an installed copy of Chrome or Microsoft Edge. Without either browser, choose the offline option or open the HTML download to import documents manually.
+
+[Build from source](#build-from-source) · [MIT license](LICENSE) · [Report a security issue](SECURITY.md)
 
 > **Independent early release.** This is a review tool for individuals. It cannot file a return, pay tax, submit a response or confirm FAST-DS eligibility. Check the original documents and validate figures using the [official utility](https://www.incometax.gov.in/iec/foportal/downloads/income-tax-returns). For complex cases, seek qualified advice.
 
@@ -26,7 +43,9 @@ Tax rules and provider instructions were last reviewed on 28 December 2026. Ther
 
 ## Desktop helper
 
-Follow the [source instructions](#build-from-source) to run the experimental helper on Windows or macOS. Install Chrome or Edge. Optional native launchers are built from source. The public browser download does not contain a desktop installer. The portal layout can change, so manual import remains available.
+Open the installed app from Applications on Mac or the Start menu on Windows. The app starts a local workspace. Connect only when you want to request statements. Enter account credentials and approvals on the provider website yourself. Live portal layouts can change, so manual import remains available.
+
+Save your work and keep the original files before quitting or upgrading. Reopen a saved return with **Open**. On Mac, quit ITRSnap before replacing its app in Applications. On Windows, close it before running the new installer.
 
 ## Which files do I need?
 
@@ -166,7 +185,14 @@ The helper opens the app in its own window. On Windows you can also use **ITRSna
 
 With Chrome or Edge and both sets of dependencies installed, run `npm run test:ui`. The browser tests use fictional data and mock portal pages. For the portal-specific tests and package manifest check, run `python3 tools/package.py --check --test-portal`. On macOS you can also run `swift tools/example-pdf.swift` before the browser tests to include a password-protected Form 16, and `ITRSNAP_LOCK_TEST=1 node tests/history.cjs` for locked government PDFs.
 
-To create the combined desktop ZIP on a Mac, build the Mac app first and run `python3 tools/package.py --test-portal`. Keep local builds and real statements outside source control. The native Windows workflow and authenticated portal pages have not been tested against live accounts.
+### Build a desktop installer
+
+Use a clean checkout on the target platform, build the HTML, and install the portal dependencies as above. Run `python3 tools/stage_desktop.py` on macOS or `python tools/stage_desktop.py` on Windows. This downloads the matching [Node.js 24.24.0 runtime](https://nodejs.org/dist/v24.24.0/), validates the archive against a pinned SHA-256 digest, and stages only the runtime, license and selected application files. Use a fresh staging folder for each build.
+
+- On a Mac with the Apple Command Line Tools, run `python3 tools/mac_release.py --test` on each target architecture. This produces a disk image and tests its mounted app.
+- On Windows x64 with PowerShell 7, .NET Framework 4.x and Inno Setup 6, run `./tools/windows/Build.ps1` from PowerShell. The automated installation, launch and uninstall checks run only on a fresh GitHub-hosted runner.
+
+The [desktop workflow](.github/workflows/desktop.yml) builds the three installers on native runners. Review their test results and hashes before publishing a release. Distribute a fresh runtime when Node.js security updates become available. Authenticated provider sessions are outside the automated tests.
 
 ## Contribute
 

@@ -1,0 +1,72 @@
+name: Desktop packages
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/desktop.yml'
+      - 'tools/stage_desktop.py'
+      - 'tools/mac_release.py'
+      - 'tools/Launcher.swift'
+      - 'tools/windows/**'
+
+# Produce candidates only. Promotion to a release is a separate, reviewed action.
+permissions:
+  contents: read
+
+jobs:
+  desktop:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS-arm64
+            runner: macos-15
+            file: ITRSnap-macOS-arm64.dmg
+          - name: macOS-x64
+            runner: macos-15-intel
+            file: ITRSnap-macOS-x64.dmg
+          - name: Windows-x64
+            runner: windows-2022
+            file: ITRSnap-Windows-x64-Setup.exe
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts --no-fund --no-audit
+      - run: npm ci --prefix portal --ignore-scripts --no-fund --no-audit
+      - run: npm run build
+      - run: git diff --exit-code -- vendor/NOTICES.txt
+      - run: npm run check:public
+      - name: Verify runtime and prepare desktop files
+        run: python3 tools/stage_desktop.py
+        if: runner.os == 'macOS'
+      - name: Verify runtime and prepare Windows files
+        run: python tools/stage_desktop.py
+        if: runner.os == 'Windows'
+      - name: Test the signed app from the mounted disk image
+        if: runner.os == 'macOS'
+        run: python3 tools/mac_release.py --test
+      - name: Test Windows setup, offline launch and removal
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./tools/windows/Build.ps1
+      - name: Record file hashes
+        shell: bash
+        run: |
+          node -e "for (const f of process.argv.slice(1)) console.log(require('node:crypto').createHash('sha256').update(require('node:fs').readFileSync(f)).digest('hex'),f)" ITRSnap.html dist/${{ matrix.file }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.name }}
+          path: dist/${{ matrix.file }}
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7

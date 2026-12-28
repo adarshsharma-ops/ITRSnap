@@ -322,9 +322,10 @@ async function install(browser,app,localURL=appUrl,external=openProvider){
  return close;
 }
 // Every launch is ephemeral. Do not attach to the taxpayer's usual profile.
+const nativeSandbox=['darwin','win32'].includes(process.platform)?{chromiumSandbox:true}:{};
 async function launchBrowser(engine=chromium,headless=false){
  for(const channel of ['chrome','msedge',undefined]){
-   try{return await engine.launch(channel?{channel,headless}:{headless})}
+   try{return await engine.launch({...nativeSandbox,...(channel?{channel}:{}),headless})}
    catch(error){if(!channel)throw error}
  }
 }
@@ -335,7 +336,7 @@ async function desktopWindow(testing){
    let local;
    try{
      local=await chromium.launchPersistentContext('',{
-       channel,headless:false,viewport:null,acceptDownloads:true,offline:testing,
+       ...nativeSandbox,channel,headless:false,viewport:null,acceptDownloads:true,offline:testing,
        args:['--app='+appUrl,'--window-size=1240,860'],ignoreDefaultArgs:['about:blank'],timeout:14000
      });
      const app=local.pages().find(x=>x.url()===appUrl)||local.pages()[0];
@@ -373,7 +374,7 @@ async function main(){
    if(testing){
      if(!(await app.evaluate(async()=>typeof window.itrSnapPortal==='function'&&
        (await window.itrSnapPortal('status')).active===false)))throw Error('Unexpected portal state');
-     console.log('PASS Mac launcher · ITRSnap window, Documents, connected sign-in, no signed-in session');
+     console.log('PASS desktop launcher · ITRSnap window, Documents, connected sign-in, no signed-in session');
      await browser.close();return;
    }
    if(process.env.ITRSNAP_LAUNCHER==='1'){

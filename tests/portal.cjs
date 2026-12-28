@@ -82,6 +82,7 @@ async function main(){
     const fake={async launch(options){
       attempts.push(options.channel);
       assert.equal(options.headless,false);
+      if(['win32','darwin'].includes(process.platform))assert.equal(options.chromiumSandbox,true);
       assert(!Object.hasOwn(options,'userDataDir'));
       if(options.channel!==available)throw Error('Not installed');
       return 'fresh session';

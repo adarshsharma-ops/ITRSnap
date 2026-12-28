@@ -12,7 +12,7 @@ identifier = "org.itrsnap.desktop"
 plist = dict(CFBundleIdentifier=identifier, CFBundleInfoDictionaryVersion="6.0",
              CFBundleName="ITRSnap", CFBundleDisplayName="ITRSnap",
              CFBundlePackageType="APPL", CFBundleExecutable="ITRSnap",
-             CFBundleShortVersionString="0.5.0", CFBundleVersion="7",
+             CFBundleShortVersionString="0.5.1", CFBundleVersion="8",
              CFBundleIconFile="AppIcon.icns", LSMinimumSystemVersion="13.0",
              NSHighResolutionCapable=True, LSUIElement=True)
 
