@@ -1,10 +1,11 @@
-"""Package the explicit desktop stage in a native Mac disk image.
+"""Package the explicit desktop stage in a native Mac installer.
 
 Run on a native macOS runner of each architecture. The runtime and notices
 are staged beforehand. No generated apps, local profiles or working files
 are taken from the source directory.
 """
 import argparse
+import hashlib
 import os
 from pathlib import Path
 import platform
@@ -85,46 +86,69 @@ def build_app(volume, arch):
     print('Native app ready for', arch, 'on macOS', minimum, 'or newer')
 
 
-def smoke_test(image, mount):
-    mount.mkdir()
-    run('hdiutil', 'attach', '-readonly', '-nobrowse', '-noautoopen',
-        '-mountpoint', mount, image)
-    try:
-        app = mount / 'ITRSnap.app'
-        run('codesign', '--verify', '--deep', '--strict', app)
-        if os.readlink(mount / 'Applications') != '/Applications':
-            raise SystemExit('Missing Applications link.')
+def payload_hashes(root):
+    result = {}
+    for entry in root.rglob('*'):
+        if entry.is_symlink():
+            raise SystemExit('Unexpected link in the application.')
+        if entry.is_file():
+            result[entry.relative_to(root).as_posix()] = hashlib.sha256(entry.read_bytes()).hexdigest()
+    return result
+
+
+def package_app(root, arch, work, test):
+    app = root / 'ITRSnap.app'
+    expected = payload_hashes(app)
+    component = work / 'components.plist'
+    run('pkgbuild', '--analyze', '--root', root, component)
+    parts = plistlib.loads(component.read_bytes())
+    if len(parts) != 1 or parts[0]['RootRelativeBundlePath'] != 'ITRSnap.app':
+        raise SystemExit('Unexpected application layout.')
+    # Keep installation scoped to the copy in /Applications. Never relocate
+    # an older copy the user might have kept elsewhere.
+    parts[0].update(BundleIsRelocatable=False, BundleOverwriteAction='upgrade')
+    component.write_bytes(plistlib.dumps(parts))
+    pkg = work / ('ITRSnap-macOS-' + TARGETS[arch] + '.pkg')
+    run('pkgbuild', '--root', root, '--identifier', identifier, '--version', VERSION,
+        '--install-location', '/Applications', '--component-plist', component,
+        '--ownership', 'recommended', pkg)
+    expanded = work / 'audit'
+    run('pkgutil', '--expand-full', pkg, expanded)
+    restored = expanded / 'Payload' / 'ITRSnap.app'
+    if (list(restored.parent.iterdir()) != [restored] or (expanded / 'Scripts').exists()
+            or expected != payload_hashes(restored)
+            or 'install-location="/Applications"' not in (expanded / 'PackageInfo').read_text()):
+        raise SystemExit('Installer contents did not match the verified app.')
+    for item in [pkg, *expanded.rglob('*')]:
+        if item.is_file():
+            data = item.read_bytes()
+            if any(os.fsencode(p) in data for p in (Path.home(), ROOT, work)):
+                raise SystemExit('Unexpected local build path in installer.')
+    run('codesign', '--verify', '--deep', '--strict', restored)
+    print('Verified', len(expected), 'files in', pkg.name)
+    if test:
         env = dict(os.environ, PATH='/usr/bin:/bin')
-        run(app / 'Contents/MacOS/ITRSnap', '--self-test', env=env, timeout=100)
-        print('PASS mounted Mac launcher with embedded runtime')
-    finally:
-        run('hdiutil', 'detach', mount)
+        run(restored / 'Contents/MacOS/ITRSnap', '--self-test', env=env, timeout=150)
+        print('PASS expanded Mac installer with embedded runtime')
+    pkg.replace(DIST / pkg.name)
+    print(pkg.name)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--test', action='store_true', help='Open the mounted app in offline self-test mode.')
+    parser.add_argument('--test', action='store_true', help='Launch the extracted app offline.')
     args = parser.parse_args()
     arch = platform.machine()
     if sys.platform != 'darwin' or arch not in TARGETS:
         raise SystemExit('Run on a Mac with Xcode Command Line Tools.')
     if not STAGE.is_dir() or STAGE.resolve() != STAGE:
         raise SystemExit('Prepare dist/stage first.')
-    output = DIST / ('ITRSnap-macOS-' + TARGETS[arch] + '.dmg')
     with tempfile.TemporaryDirectory(dir=DIST, prefix='.mac-build-') as folder:
         work = Path(folder)
-        volume = work / 'volume'
-        volume.mkdir()
-        build_app(volume, arch)
-        dmg = work / output.name
-        (volume / 'Applications').symlink_to('/Applications')
-        run('hdiutil', 'create', '-volname', 'ITRSnap', '-fs', 'HFS+', '-format', 'UDZO',
-            '-srcfolder', volume, '-srcowners', 'off', '-nospotlight', dmg)
-        run('hdiutil', 'verify', dmg)
-        if args.test:
-            smoke_test(dmg, work / 'mounted')
-        dmg.replace(output)
-    print(output.name)
+        root = work / 'root'
+        root.mkdir()
+        build_app(root, arch)
+        package_app(root, arch, work, args.test)
 
 
 if __name__ == '__main__':

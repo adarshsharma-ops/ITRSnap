@@ -8,14 +8,14 @@ The desktop versions include Node.js. You do not need to install it separately, 
 
 | Download | How to install |
 |---|---|
-| [Mac · Apple Silicon](https://github.com/adarshsharma-ops/ITRSnap/releases/latest/download/ITRSnap-macOS-arm64.dmg) | Open the disk image, drag ITRSnap to Applications, then eject the image. |
-| [Mac · Intel](https://github.com/adarshsharma-ops/ITRSnap/releases/latest/download/ITRSnap-macOS-x64.dmg) | Open the disk image, drag ITRSnap to Applications, then eject the image. |
+| [Mac · Apple Silicon](https://github.com/adarshsharma-ops/ITRSnap/releases/latest/download/ITRSnap-macOS-arm64.pkg) | Open the package and follow Installer. Launch ITRSnap from Applications. |
+| [Mac · Intel](https://github.com/adarshsharma-ops/ITRSnap/releases/latest/download/ITRSnap-macOS-x64.pkg) | Open the package and follow Installer. Launch ITRSnap from Applications. |
 | [Windows · x64](https://github.com/adarshsharma-ops/ITRSnap/releases/latest/download/ITRSnap-Windows-x64-Setup.exe) | Run Setup for your Windows account. Open ITRSnap from the Start menu. |
 | [Browser · offline HTML](https://github.com/adarshsharma-ops/ITRSnap/releases/latest/download/ITRSnap.html) | Save the file and open it in a current desktop browser. No installation is needed. |
 
-**Choosing a Mac download** — Open the Apple menu → About This Mac. Choose Apple Silicon if you see an Apple M-series chip, or Intel if you see an Intel processor. The disk images require macOS 13.5 or later. The Windows installer targets 64-bit Windows 10 and 11.
+**Choosing a Mac download** — Open the Apple menu → About This Mac. Choose Apple Silicon if you see an Apple M-series chip, or Intel if you see an Intel processor. The apps require macOS 13.5 or later. Installation to Applications may require administrator approval. The Windows installer targets 64-bit Windows 10 and 11.
 
-**Before you install** — These community builds have no verified publisher certificate. Apple has not notarised the Mac apps, and the Windows installer is unsigned. Your system may warn or block installation. Check the [release notes and SHA-256 checksums](https://github.com/adarshsharma-ops/ITRSnap/releases/latest) before opening a download. If installation is blocked, use the offline browser app and keep your security settings enabled.
+**Before you install** — These community builds have no verified publisher certificate. The installers are unsigned. The Mac apps have ad hoc signatures and no Apple notarisation. Your system may warn or block installation. Check the [release notes and SHA-256 checksums](https://github.com/adarshsharma-ops/ITRSnap/releases/latest) before opening a download. If installation is blocked, use the offline browser app and keep your security settings enabled.
 
 **Connected features** use an installed copy of Chrome or Microsoft Edge. Without either browser, choose the offline option or open the HTML download to import documents manually.
 
@@ -45,7 +45,7 @@ Tax rules and provider instructions were last reviewed on 28 December 2026. Ther
 
 Open the installed app from Applications on Mac or the Start menu on Windows. The app starts a local workspace. Connect only when you want to request statements. Enter account credentials and approvals on the provider website yourself. Live portal layouts can change, so manual import remains available.
 
-Save your work and keep the original files before quitting or upgrading. Reopen a saved return with **Open**. On Mac, quit ITRSnap before replacing its app in Applications. On Windows, close it before running the new installer.
+Save your work and keep the original files before quitting or upgrading. Reopen a saved return with **Open**. On Mac, quit ITRSnap before running the new package. On Windows, close it before running the new installer.
 
 ## Which files do I need?
 
@@ -189,7 +189,7 @@ With Chrome or Edge and both sets of dependencies installed, run `npm run test:u
 
 Use a clean checkout on the target platform, build the HTML, and install the portal dependencies as above. Run `python3 tools/stage_desktop.py` on macOS or `python tools/stage_desktop.py` on Windows. This downloads the matching [Node.js 24.24.0 runtime](https://nodejs.org/dist/v24.24.0/), validates the archive against a pinned SHA-256 digest, and stages only the runtime, license and selected application files. Use a fresh staging folder for each build.
 
-- On a Mac with the Apple Command Line Tools, run `python3 tools/mac_release.py --test` on each target architecture. This produces a disk image and tests its mounted app.
+- On a Mac with the Apple Command Line Tools, run `python3 tools/mac_release.py --test` on each target architecture. This creates a script-free installer for Applications, verifies the extracted contents and launches the extracted app offline.
 - On Windows x64 with PowerShell 7, .NET Framework 4.x and Inno Setup 6, run `./tools/windows/Build.ps1` from PowerShell. The automated installation, launch and uninstall checks run only on a fresh GitHub-hosted runner.
 
 The [desktop workflow](.github/workflows/desktop.yml) builds the three installers on native runners. Review their test results and hashes before publishing a release. Distribute a fresh runtime when Node.js security updates become available. Authenticated provider sessions are outside the automated tests.

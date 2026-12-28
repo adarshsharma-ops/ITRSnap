@@ -25,10 +25,10 @@ jobs:
         include:
           - name: macOS-arm64
             runner: macos-15
-            file: ITRSnap-macOS-arm64.dmg
+            file: ITRSnap-macOS-arm64.pkg
           - name: macOS-x64
             runner: macos-15-intel
-            file: ITRSnap-macOS-x64.dmg
+            file: ITRSnap-macOS-x64.pkg
           - name: Windows-x64
             runner: windows-2022
             file: ITRSnap-Windows-x64-Setup.exe
@@ -52,7 +52,7 @@ jobs:
       - name: Verify runtime and prepare Windows files
         run: python tools/stage_desktop.py
         if: runner.os == 'Windows'
-      - name: Test the signed app from the mounted disk image
+      - name: Verify the package and test the extracted Mac app
         if: runner.os == 'macOS'
         run: python3 tools/mac_release.py --test
       - name: Test Windows setup, offline launch and removal
