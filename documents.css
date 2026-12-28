@@ -1,0 +1,57 @@
+
+.imports{grid-template-columns:minmax(0,1fr) minmax(0,1.12fr)}
+.intakeCard{padding:16px}
+.drop{padding:30px 15px 25px;display:grid;justify-items:center;text-align:center;background:linear-gradient(137deg,#edf7ec,#edf6f4);border:1.5px dashed #86b2a0;border-radius:13px;line-height:1.45}
+.drop.over{border-color:var(--teal);background:#d5efde;box-shadow:inset 0 0 0 2px var(--teal)}
+.drop p{max-width:310px;color:#496962;margin:6px auto 2px}
+.drop small{max-width:295px;display:block}
+.drop h2{font-size:21px;line-height:1.3}
+.drop button{padding:11px 23px;margin:16px auto 12px;font-size:14px}
+.docMark{display:grid;place-items:center;position:relative;margin:8px 0 22px;color:#096657;border:1px solid #b4d7c5;background:white;border-radius:12px;width:54px;height:60px;box-shadow:0 3px 6px #11473514;isolation:isolate}
+.docMark:before,.docMark:after{content:'';position:absolute;inset:0;z-index:-1;border:1px solid #92b6a2;border-radius:11px;transform:rotate(13deg) translate(6px,1px);background:#badebf}
+.docMark:after{transform:none;background:white}
+.docMark svg.i{width:26px;height:26px}
+.intakeFoot{margin:10px 0 0;padding:0 3px;gap:4px}.intakeFoot small{gap:6px}.filename{display:block;margin:3px 0 6px;word-break:break-word;font-weight:400}
+.query{border-top:1px solid var(--line);padding:17px 0 8px}.query p{color:var(--muted);font-size:13px;margin:5px 0 10px}
+.query .flex{margin-top:9px}.query .row input,.card .row select{margin-top:0}.query .row button{flex-shrink:0}
+.query button.link{font-weight:500;font-size:12px}
+.imports .lined small{line-height:1.45}
+.imports input[hidden],.imports [hidden]{display:none!important}
+#portalPanel ol{padding-left:16px}
+#pickup button{display:block;margin:10px 0}
+.hero.welcomeHero button.alt{color:white;background:transparent;border:1px solid #ceded8a6}.hero.welcomeHero button.alt:hover{background:#204e45}
+.welcomeHero .flex{margin:0}.welcomeHero .heroSmall{display:block;color:#d6e5d7;margin:11px 0 0;max-width:76%}
+@media(max-width:980px){.imports{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(max-width:760px){.imports{grid-template-columns:minmax(0,1fr)}.imports .stack:first-child{display:contents}.imports .stack:first-child>section:last-child{order:2}.welcomeHero .flex button{font-size:13px;padding:9px 12px}.imports .row{flex-wrap:wrap}.imports .row>div{flex:1;min-width:135px}.query .row input{flex:1}.imports .card h2{font-size:18px}}
+
+#portalPanel{padding:3px 5px 5px}
+#portalPanel label{font-size:17px;font-weight:650;letter-spacing:-.025em}
+#portalPanel select{font-size:14px;letter-spacing:normal}
+#portalPanel small.muted{display:block;margin-top:9px}
+#portalPanel .mt{margin-top:10px}
+#portalPanel ol{margin:8px 0}
+.boundary{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12px;margin:13px 3px 17px}
+.boundary:before,.boundary:after{content:'';flex:1;height:1px;background:var(--line)}
+.chips{gap:7px;margin-bottom:14px}
+.chips button{padding:6px 11px;font-size:12px;border-radius:18px;font-weight:520}
+.chips button[aria-pressed=true]{background:var(--soft);color:var(--teal);border-color:#88b9a8}
+.finder details summary{display:flex;align-items:center;gap:9px}
+.finder summary::before{content:'›';font-size:18px}
+.finder summary::-webkit-details-marker{display:none}
+.finder details[open] summary::before{transform:rotate(90deg)}
+.finder summary span{flex:1}
+.finder details .tag{font-size:11px}
+.finder>.muted{display:block;margin-top:14px}
+
+.reportProgress{font-size:12px;gap:5px;padding:6px 0;border-bottom:1px solid #cee0da}.reportProgress b{font-weight:600}#pickup>.reportProgress+button.link{display:inline-block;margin:3px 0}
+.connectBox{background:#f1f7f4;border:1px solid #d1e6dc;border-radius:12px;padding:16px}
+.connectBox strong{font-size:16px;letter-spacing:-.02em}
+.connectBox p{font-size:13px;margin:6px 0}
+.connectBox small{display:block;margin-top:10px}
+.taxTasks{display:flex;gap:6px;background:#f0f4f2;padding:4px;border-radius:12px;margin:10px 0 15px}
+.taxTasks button{flex:1;min-height:42px;padding:7px 8px;background:transparent;border-color:transparent;font-weight:580}
+.taxTasks button[aria-pressed=true]{background:#fff;color:var(--teal);border-color:#90c1ae;box-shadow:0 1px 3px #214a4012}
+#portalPanel .purpose label{font-size:14px;letter-spacing:normal}
+.purpose{padding:4px 0}
+#taxEvidence .lined{overflow-wrap:anywhere}
+#taxEvidence input{margin-bottom:8px}

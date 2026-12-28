@@ -1,0 +1,15 @@
+.fastPage .fastAsk{border-top:1px solid var(--line);padding:17px 0 4px;margin-top:16px}
+.fastPage .fastAsk label{display:block;font-size:17px;line-height:1.35;font-weight:620;letter-spacing:-.02em;margin:5px 0 10px}
+.fastAsk .caps{color:var(--teal)}
+.fastPage .fastAsk select{margin-top:13px;font-size:14px}
+.fastPage .fastAsk p,.fastPage details>p,.fastPage li,.fastSources p{font-size:13px;line-height:1.55}
+.fastPage .fastAsk details,.fastSources details{margin-top:9px}
+.fastSources .lined{border-top:1px solid var(--line);border-bottom:none;margin-top:9px;padding-bottom:3px}
+.fastSources .lined p{margin:5px 0}
+.fastSources button{margin-top:7px}
+.fastPage details.fastPanel>summary{font-size:15px;letter-spacing:-.01em}
+.fastPage details.fastPanel>summary small{font-weight:450;letter-spacing:0;margin-left:7px}
+.fastPage details.fastPanel[open]>summary{margin-bottom:16px}
+.fastPage .fastAsk select,.fastPage input{max-width:100%}
+.fastPage [hidden]{display:none!important}
+@media(max-width:760px){.fastPage .fields{grid-template-columns:1fr}.fastPage .stack:first-child{display:contents}.fastPage #fastAmounts{order:2}.fastPage #fastTracker{order:3}.fastPage .fastAsk select{font-size:13px}}

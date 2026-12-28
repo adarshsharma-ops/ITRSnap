@@ -1,0 +1,27 @@
+name: Report a bug
+description: Describe a problem with a completely fictional example.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This issue is public.** Do not attach files, screenshots, logs or real tax information. Use private vulnerability reporting for security problems.
+  - type: input
+    id: environment
+    attributes:
+      label: ITRSnap version, OS and browser
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps using invented data only
+      description: Include the relevant year, what you expected and what happened instead.
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy
+      options:
+        - label: I checked that the report contains no personal records or credentials.
+          required: true

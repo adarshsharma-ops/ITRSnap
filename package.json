@@ -1,0 +1,21 @@
+{
+  "name": "itrsnap-local-readers",
+  "private": true,
+  "license": "MIT",
+  "engines": { "node": ">=22.13.0" },
+  "description": "Reproducible build dependencies for ITRSnap's offline document readers",
+  "scripts": {
+    "build": "npm run bundle:readers && node build.js",
+    "test": "node --test tests/*.test.js",
+    "test:ui": "node tests/browser.cjs && node tests/readers.cjs && node tests/documents.cjs && node tests/fast-guide.cjs && node tests/fast-three.cjs && node tests/collection.cjs && node tests/history.cjs",
+    "check:public": "node tools/check-public.cjs",
+    "start": "node portal/start.cjs",
+    "bundle:readers": "node tools/bundle-readers.cjs",
+    "test:readers": "node tests/readers.cjs"
+  },
+  "devDependencies": {
+    "@zip.js/zip.js": "2.31.0",
+    "esbuild": "0.25.12",
+    "pdfjs-dist": "6.5.438"
+  }
+}
