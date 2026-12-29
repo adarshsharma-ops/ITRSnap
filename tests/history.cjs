@@ -136,7 +136,16 @@ async function main(){
   assert.equal((await app.evaluate(()=>window.itrSnapPortal('plan:reports:2023'))).error,'unavailable');
   assert.equal((await app.evaluate(()=>window.itrSnapPortal('plan:reports:2025'))).stage,'fetch');
   assert.equal((await app.evaluate(()=>window.itrSnapPortal('sync:filed-2025'))).error,'unavailable');
-  await click('portal:close');await idle();await close();
+  // The direct bridge probes above change the provider plan without the UI.
+  // Exercise a poll between those probes and cleanup, then restore the plan
+  // picker so a background refresh cannot replace its End session button.
+  await tick();
+  assert.equal((await app.evaluate(()=>window.itrSnapPortal('changePlan'))).stage,'choose');
+  await tick();
+  assert.deepEqual(downloads,expected,'Out-of-plan probes must not download further records');
+  await click('portal:close');await idle();
+  assert.equal(await app.evaluate(()=>!!intake.portal.active),false,'End session must disconnect');
+  await close();
   assert.deepEqual(errors,[]);
   console.log('PASS offline FAST-DS history with one sign-in, five exact assessment years, four calendar years, denied out-of-plan commands and no duplicate downloads');
  }finally{await browser.close()}
