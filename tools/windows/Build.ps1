@@ -38,6 +38,22 @@ if ($LASTEXITCODE -ne 0) { throw 'Could not compile Windows launcher.' }
 if ($LASTEXITCODE -ne 0) { throw 'Could not compile Windows setup.' }
 $setup = Join-Path $dist 'ITRSnap-Windows-x64-Setup.exe'
 if (-not (Test-Path -LiteralPath $setup)) { throw 'Missing setup executable.' }
+# Check the actual PE resources before an artifact can be uploaded for signing.
+# Inno Setup can pad text fields with spaces. The visible release version has
+# three components, while both Windows binaries use a four-component version.
+$versionLine = Select-String -LiteralPath (Join-Path $PSScriptRoot 'ITRSnap.iss') -Pattern '^AppVersion=(\d+\.\d+\.\d+)$'
+if (@($versionLine).Count -ne 1) { throw 'Expected one Windows release version.' }
+$expectedVersion = $versionLine.Matches[0].Groups[1].Value + '.0'
+foreach ($binary in $launcher, $setup) {
+    $info = [Diagnostics.FileVersionInfo]::GetVersionInfo($binary)
+    $numeric = @($info.ProductMajorPart, $info.ProductMinorPart, $info.ProductBuildPart, $info.ProductPrivatePart) -join '.'
+    if (([string]$info.ProductName).Trim() -cne 'ITRSnap' -or
+        ([string]$info.ProductVersion).Trim() -cne $expectedVersion -or
+        $numeric -cne $expectedVersion) {
+        throw "Unexpected product name or version in $([IO.Path]::GetFileName($binary))."
+    }
+    Write-Output "PASS $([IO.Path]::GetFileName($binary)) product ITRSnap $expectedVersion."
+}
 if ($env:GITHUB_ACTIONS -ne 'true') { return }
 
 function Invoke-CheckedProgram([string]$Program, [string]$Options) {
@@ -63,6 +79,13 @@ try {
     if ((Get-FileHash -LiteralPath (Join-Path $app 'node.exe')).Hash -ne $expected) {
         throw 'Installed runtime differs from the staged copy.'
     }
+    foreach ($policy in 'PRIVACY.md','CODE_SIGNING.md','SECURITY.md') {
+        $original = (Get-FileHash -LiteralPath (Join-Path $stage $policy)).Hash
+        if ((Get-FileHash -LiteralPath (Join-Path $app $policy)).Hash -ne $original) {
+            throw "Installed copy of $policy differs from the source."
+        }
+    }
+    Write-Output 'PASS installed privacy, signing and security policies.'
     $env:PATH = "$env:WINDIR\System32;$env:WINDIR"
     if (Get-Command node.exe -ErrorAction SilentlyContinue) { throw 'System Node still on PATH.' }
     Invoke-CheckedProgram $exe '--self-test'

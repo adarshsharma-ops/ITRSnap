@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/desktop.yml'
+      - 'tools/package.py'
       - 'tools/stage_desktop.py'
       - 'tools/mac_release.py'
       - 'tools/Launcher.swift'

@@ -4,6 +4,8 @@
 
 ## Downloads
 
+[Code signing policy](CODE_SIGNING.md) · [Privacy policy](PRIVACY.md) · [Report a security issue](SECURITY.md)
+
 The desktop versions include Node.js. You do not need to install it separately, use a terminal or build the app yourself.
 
 | Download | How to install |
@@ -19,7 +21,7 @@ The desktop versions include Node.js. You do not need to install it separately, 
 
 **Connected features** use an installed copy of Chrome or Microsoft Edge. Without either browser, choose the offline option or open the HTML download to import documents manually.
 
-[Build from source](#build-from-source) · [MIT license](LICENSE) · [Report a security issue](SECURITY.md)
+[Build from source](#build-from-source) · [MIT license](LICENSE)
 
 > **Independent early release.** This is a review tool for individuals. It cannot file a return, pay tax, submit a response or confirm FAST-DS eligibility. Check the original documents and validate figures using the [official utility](https://www.incometax.gov.in/iec/foportal/downloads/income-tax-returns). For complex cases, seek qualified advice.
 
@@ -131,6 +133,8 @@ The [Form 1 FAQ](https://www.incometax.gov.in/iec/foportal/newdownloads/form1/of
 
 ## Privacy and files
 
+The [Privacy policy](PRIVACY.md) explains what stays on your device, what providers see when you connect, and how to remove saved data.
+
 The app holds working figures in the tab. **Save encrypted** downloads a new `.itrsnap` file. Use a private folder outside cloud sync. Confirm your download and reopen the file before closing your only copy. You need your passphrase to reopen the file. There is no password recovery. Each download is independent.
 
 Encrypted copies include the extracted amounts, decisions, holding records and statement fingerprints. ITRSnap omits imported source files, their filenames and file-unlock passwords. It does not collect login passwords, send your return to a server, run analytics or maintain a browser database. The helper saves encrypted ITRSnap exports to your Downloads folder. Provider downloads in the temporary window are cleared on normal session close. Official links and provider windows use the internet. Clipboard contents, browser extensions, synced folders, printouts, the unlocked tab and original documents remain outside the app's protection. Keep sensitive files away from the source folder. Do not commit them.
@@ -192,7 +196,7 @@ Use a clean checkout on the target platform, build the HTML, and install the por
 - On a Mac with the Apple Command Line Tools, run `python3 tools/mac_release.py --test` on each target architecture. This creates a script-free installer for Applications, verifies the extracted contents and launches the extracted app offline.
 - On Windows x64 with PowerShell 7, .NET Framework 4.x and Inno Setup 6, run `./tools/windows/Build.ps1` from PowerShell. The automated installation, launch and uninstall checks run only on a fresh GitHub-hosted runner.
 
-The [desktop workflow](.github/workflows/desktop.yml) builds the three installers on native runners. Review their test results and hashes before publishing a release. Distribute a fresh runtime when Node.js security updates become available. Authenticated provider sessions are outside the automated tests.
+The [desktop workflow](.github/workflows/desktop.yml) builds the three installers on native runners. Follow the [Code signing policy](CODE_SIGNING.md) for manual release approval. Review their test results and hashes before publishing a release. Distribute a fresh runtime when Node.js security updates become available. Authenticated provider sessions are outside the automated tests.
 
 ## Contribute
 

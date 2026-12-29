@@ -1,5 +1,9 @@
 # Security and privacy
 
+[Privacy policy](PRIVACY.md) · [Code signing policy](CODE_SIGNING.md)
+
+For a suspected release integrity issue, include the release tag, filename and hash in a private report. Do not run a suspect installer or upload its contents to an issue.
+
 Please use [GitHub private vulnerability reporting](https://github.com/adarshsharma-ops/ITRSnap/security/advisories/new) for a security or privacy concern. Include the release version, OS, browser, expected behavior, observed behavior and the smallest fictional example you can reproduce. If private reporting is unavailable, only request a private contact route in a public issue. Keep exploit details and personal data private.
 
 Never send a real return, government report, statement, notice, encrypted workspace, screen recording, portal screenshot, PAN, Aadhaar, name, address, account number, browser profile, session token, password or OTP. Use a clean fictional case. Even text copied from an error message can contain a document name or local path.

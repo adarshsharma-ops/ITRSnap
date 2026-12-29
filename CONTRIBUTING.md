@@ -6,6 +6,12 @@ Start with the [build and test steps](README.md#build-from-source). Keep all wor
 
 Describe the release, OS and browser, the tax or calendar year and the actions you took. State the expected and observed result and give a minimal invented example. A fictional dividend of ₹100 appearing twice is enough to demonstrate a duplicate. Do not upload files or screenshots from real users. For vulnerabilities, see [SECURITY.md](SECURITY.md).
 
+## Protecting releases
+
+The [Code signing policy](CODE_SIGNING.md) lists who can merge changes and approve releases. The maintainer reviews outside contributions before merging. Team members must use multi-factor authentication on GitHub and SignPath. Never include signing credentials or personal application details in a pull request.
+
+Changes to data handling must include a review of the [Privacy policy](PRIVACY.md). Test any change to installer inputs or executable metadata on the Windows runner. Release notes must link both policies and identify which downloads, if any, have verified signatures.
+
 ## Before opening a pull request
 
 1. Keep a change focused. Include regression tests with synthetic inputs. For tax logic, cite the relevant official source, year, assumptions and unsupported cases.

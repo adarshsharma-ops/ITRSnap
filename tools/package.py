@@ -30,6 +30,7 @@ RUNTIME = [
 ]
 FILES = [
     "ITRSnap.html", "LICENSE", "README.md", "RESEARCH.md", "ITRSnap.cmd",
+    "PRIVACY.md", "CODE_SIGNING.md", "SECURITY.md",
     "vendor/NOTICES.txt", "portal/start.cjs", "portal/package.json",
     "portal/package-lock.json", "portal/reports.cjs", "portal/tax-reports.cjs",
     "portal/filed.cjs", "portal/exchange.cjs", "portal/period.cjs", "portal/groww.cjs", "portal/shareworks.cjs",

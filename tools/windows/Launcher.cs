@@ -8,6 +8,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("ITRSnap")]
 [assembly: AssemblyCompany("ITRSnap contributors")]
 [assembly: AssemblyVersion("0.5.1.0")]
+[assembly: AssemblyFileVersion("0.5.1.0")]
+[assembly: AssemblyInformationalVersion("0.5.1.0")]
 
 internal static class Launcher
 {
