@@ -25,4 +25,5 @@ jobs:
       - run: npm test
       - run: google-chrome --version || node portal/node_modules/playwright-core/cli.js install --with-deps chromium
       - run: npm run test:ui
+      - run: python3 tools/extension_store.py --check
       - run: python3 tools/package.py --check --test-portal

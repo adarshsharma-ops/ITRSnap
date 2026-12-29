@@ -76,3 +76,34 @@ test('AIS TDS information amounts are never treated as tax deducted or the gross
  const r=parse({text:'Annual Information Statement\n1 TDS-192 Salary Example 1 1000000\nSR NO QUARTER AMOUNT PAID/CREDITED TDS DEDUCTED TDS DEPOSITED STATUS\n1 Q1 1000000 10,000 10,000 Active'});
  assert.deepEqual(values(r),{tds:10000});
 });
+
+test('26AS only flags confirmed salary withholding in a taxpayer deduction section',()=>{
+ const read=(line,part='I')=>parse({text:'FORM 26AS\nPART '+part+'\n'+line});
+ const row='1^192^05-Apr-2025^F^17-Jun-2025^^60000^6000^6000';
+ for(const sep of ['^','\t','|',' ']){
+   const r=read(row.replaceAll('^',sep));
+   assert.deepEqual(values(r),{tds:6000});
+   assert.equal(r.issues.filter(x=>x.key==='salary').length,1);
+ }
+ for(const r of [read(row,'VIII'),read(row.replace('192','192A')),read(row.replace('192','194A')),
+   read(row.replace('1^192','192^194A')),read(row.replace('^F^','^U^')),read(row.replace('60000^6000^6000','0^0^0')),read('1^192^')])
+   assert.ok(!r.issues.some(x=>x.key==='salary'));
+});
+test('AIS salary withholding hints use active rows and never convert payments to gross salary',()=>{
+ const payroll=(status,paid=100000,tds=4000)=>({title:'Salary',l1:{
+   columnLabel:['Quarter','Amount Paid/Credited','TDS Deducted','TDS Deposited','Status'],
+   columnData:[['Q1',paid,tds,tds,status]]}});
+ const read=(...sections)=>parse({json:{partB:{sections}}});
+ const active=read(payroll('Active'));
+ assert.deepEqual(values(active),{tds:4000});
+ assert.equal(active.issues.filter(x=>x.key==='salary').length,1);
+ assert.ok(read(payroll('Active',100000,0)).issues.some(x=>x.key==='salary'));
+ const gross={title:'Salary',l1:{columnLabel:['Gross Salary'],columnData:[[155000]]}};
+ for(const r of [read(payroll('Inactive')),read(payroll('Active',0,0)),read(payroll('Active'),gross),
+    read({...payroll('Active'),title:'Interest from deposits'})])
+   assert.ok(!r.issues.some(x=>x.key==='salary'));
+ const csv=status=>parse({name:'AIS.csv',tables:[{name:'AIS',rows:[
+   ['Information code','Amount','Status'],['TDS-192','12000',status]]}]});
+ assert.ok(csv('Active').issues.some(x=>x.key==='salary'));
+ assert.ok(!csv('Inactive').issues.some(x=>x.key==='salary'));
+});

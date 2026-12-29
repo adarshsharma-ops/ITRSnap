@@ -246,6 +246,7 @@ test('section 192 identifies a missing Form 16 without assuming gross income fro
  M.add(d.inbox,await parse(form16()));
  assert.deepEqual(pending(d),[]);
  assert.equal(M.plan(d).records.salary,1235000);
+ assert.ok(!M.plan(d).notes.some(x=>x.includes('Add Form 16')));
 });
 test('checklist selections add questions only for absent figures and new files resolve them',async()=>{
  const d=await load(form16());

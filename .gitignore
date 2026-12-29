@@ -64,3 +64,14 @@ ITRSnap-*.txt
 *.key
 *.local.js
 *.private.js
+
+# The optional FAST-DS extension has no generated or profile data.
+!/browser-helper/
+!/browser-helper/manifest.json
+!/browser-helper/controls.js
+!/browser-helper/route.js
+!/browser-helper/bridge.js
+!/browser-helper/worker.js
+!/browser-helper/panel.js
+!/browser-helper/panel.css
+!/browser-helper/panel.html

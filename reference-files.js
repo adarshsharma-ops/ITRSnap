@@ -40,12 +40,19 @@ function evidencePanel(records=intake.evidence){
   ${records.map((row,i)=>{
     const {info,file,fy}=row;
     const recognised=info&&info.kind!=='unknown',broker=row.history?.broker,exchange=row.history?.exchange;
+    const itr=row.history?.itr;
+    const readReturn=itr?.returns&&Number.isInteger(itr.fy)&&!row.history.issue;
+    const needsReturn=row.task==='fast'&&!row.error&&!row.history;
+    const title=readReturn?'Filed ITR · AY '+yearSpan(itr.fy+1):
+      needsReturn?(info?.kind==='prefill'?'Pre-filled data':info?.kind==='filed'?'Check return document':'Check file'):
+      info?.kind==='filed'?'Return document':recognised?requestNames[info.kind]:'Check document';
+    const guidance=needsReturn?'No filed ITR matched. In View Filed Returns, download the uploaded JSON or complete ITR PDF. An ITR-V only confirms receipt.':'';
     const schedules=info?[info.fa?'FA':'',info.fsi?'FSI':''].filter(Boolean):[];
     const period=!info?'':info.period==='match'?'Year label matches':info.period==='conflict'?'Year conflict · check the original':'Year unconfirmed · check the original';
     return `<div class="lined">
-     <div class="spread"><b>${broker?esc(broker.provider||'Stock plan')+' · '+broker.events.length+' transactions':exchange?'Foreign Assets Information · '+exchange.records.length+' rows':info?.kind==='filed'?'Return document':recognised?requestNames[info.kind]:'Check document'}</b>${button('Remove','evidence:remove:'+i,'bare danger')}</div>
-     <p class="small">${row.request?.startsWith('exchange-')?'Requested CY '+fy+' · ':broker||exchange?'':(Number.isInteger(fy)?yearLabel(fy)+' · ':'')}${esc(friendlyName(file.name))}</p>
-     <p class="small">${esc(row.error||row.history?.issue||(broker||exchange?'See the year-by-year comparison on FAST-DS.':period))}</p>
+     <div class="spread"><b>${broker?esc(broker.provider||'Stock plan')+' · '+broker.events.length+' transactions':exchange?'Foreign Assets Information · '+exchange.records.length+' rows':title}</b>${button('Remove','evidence:remove:'+i,'bare danger')}</div>
+     <p class="small">${row.request?.startsWith('exchange-')?'Requested CY '+fy+' · ':broker||exchange||row.autoYear||needsReturn||readReturn?'':(Number.isInteger(fy)?yearLabel(fy)+' · ':'')}${esc(friendlyName(file.name))}</p>
+     <p class="small">${esc(row.error||row.history?.issue||guidance||(broker||exchange?'See the year-by-year comparison on FAST-DS.':readReturn?'Return year detected. Check the filing version.':period))}</p>
      ${schedules.length?`<p class="small">Schedule headings found · ${schedules.join(', ')}. Check the entries yourself.</p>`:''}
      ${row.locked&&!exchangeLocks().includes(row)?`<label>Document password<input type="password" autocomplete="off" id="evidencePass${i}"></label>${button('Unlock document','evidence:unlock:'+i)}`:''}
      ${typeof window.showSaveFilePicker==='function'?button('Save original locally','evidence:save:'+i,'link'):''}

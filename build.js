@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {createHash} = require('node:crypto');
 const read = name => fs.readFileSync(path.join(__dirname,name),'utf8').replace(/\r\n/g,'\n');
-const code = ['tax','fast','import','vault','fast-page','review-page','foreign-page','form16','india-docs','equity-docs','prefill','match','file-reader','statement-guide','folder','evidence-review','fast-clues','fast-broker','fast-itr','fast-exchange','fast-government','fast-compare','fast-review','fast-checks','reference-files','tax-connect','connect','documents','model','guide','app'].map(file=>read(file+'.js')).join('\n;\n');
+const code = ['tax','fast','import','vault','fast-page','review-page','foreign-page','form16','india-docs','equity-docs','prefill','match','file-reader','statement-guide','folder','delivery','evidence-review','fast-clues','fast-broker','fast-itr','fast-exchange','fast-government','fast-compare','fast-review','fast-checks','reference-files','tax-connect','connect','documents','model','guide','app'].map(file=>read(file+'.js')).join('\n;\n');
 new Function(code);
 const readers=read('vendor/readers.js');
 const libHash=createHash('sha256').update(readers).digest('base64');

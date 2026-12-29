@@ -1,7 +1,27 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {statementNeeds,missingReports,reportSources}=require('../statement-guide.js');
+const {documentRequests,statementNeeds,missingReports,reportSources}=require('../statement-guide.js');
 const fresh=()=>({guide:{},inbox:{files:[]},records:{},assets:[],notices:[],checks:{}});
+test('only request relevant missing evidence and distinguish a Part A-only certificate',()=>{
+ const d=fresh();
+ const ask=()=>documentRequests(d).map(row=>row.id);
+ d.inbox.files.push({type:'ais',facts:[{key:'interest',amount:500}]},{type:'26as',facts:[{key:'tds',amount:5000}]});
+ assert.deepEqual(ask(),[]);
+ d.inbox.files.push({type:'prefill',facts:[{key:'salary',amount:600000}]});
+ assert.deepEqual(ask(),['form16']);
+ d.inbox.files.push({type:'form16',facts:[{key:'salaryTds',amount:5000}]});
+ assert.match(documentRequests(d)[0].title,/Part B/);
+ d.inbox.files.push({type:'form16',facts:[{key:'salary',amount:600000}]});
+ assert.deepEqual(ask(),[]);
+ d.inbox.files[0].facts.push({key:'saleProceeds',amount:4000});
+ assert.deepEqual(ask(),['broker']);
+ d.inbox.files.push({type:'broker',facts:[{key:'stcg',amount:250}]});
+ assert.deepEqual(ask(),[]);
+ d.guide.awards=true;assert.deepEqual(ask(),['rsu']);
+ d.inbox.files.push({type:'rsu',facts:[{key:'perquisite',amount:100}]});
+ assert.deepEqual(ask(),[]);
+});
+
 const ids=d=>statementNeeds(d).map(x=>x.id);
 test('checklist only asks for applicable reports, flags overseas period separately',()=>{
  const d=fresh();

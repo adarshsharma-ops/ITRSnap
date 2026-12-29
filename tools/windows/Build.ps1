@@ -86,6 +86,8 @@ try {
         }
     }
     Write-Output 'PASS installed privacy, signing and security policies.'
+    & python (Join-Path $PSScriptRoot '..\test_desktop.py') $app
+    if ($LASTEXITCODE -ne 0) { throw 'Installed desktop extension checks failed.' }
     $env:PATH = "$env:WINDIR\System32;$env:WINDIR"
     if (Get-Command node.exe -ErrorAction SilentlyContinue) { throw 'System Node still on PATH.' }
     Invoke-CheckedProgram $exe '--self-test'

@@ -49,11 +49,15 @@ el('nav').addEventListener('change',e=>{
   page=e.target.value;render(true);
 });
 function toolsBar(){
-  el('tools').innerHTML=`<div class="flex"><b class="row">${icon('date')} ${page==='documents'&&evidenceOnly()?yearLabel(intake.fy):page==='fast'?'FAST-DS 2026':'AY 2026–27'}</b> <span class="tag ${d.sample?'warn':''}"><i class="dot"></i>${d.sample?'Sample data':'Personal return'}</span><small id="dirty">${dirty?'Unsaved changes':''}</small></div>
+  el('tools').innerHTML=`<div class="flex"><b class="row">${icon('date')} ${page==='documents'&&evidenceOnly()?(reportBatch()?'FAST-DS 2026':yearLabel(intake.fy)):page==='fast'?'FAST-DS 2026':'AY 2026–27'}</b> <span class="tag ${d.sample?'warn':''}"><i class="dot"></i>${d.sample?'Sample data':'Personal return'}</span><small id="dirty">${dirty?'Unsaved changes':''}</small></div>
   <div class="flex tools">${action('New return','new','plus','bare')} <span style="width:3px"></span>${action('Open','open','open')}${action('Save encrypted','save','lock','primary')}</div>`;
 }
 function render(scroll=false){
+  if(page!=='documents')stopFolder();
   let [,title,subtitle,body]=pages[page];
+  if(page==='documents'&&helper()&&!d.sample&&intake.source==='tax'){
+   subtitle='Get reports for one person at a time. ITRSnap checks the figures on this device.';
+  }
   if(page==='guide'&&d.guide.step!=='0'){
    title=['','Let’s get started','Enter your income','Check tax already paid','Your filing plan'][Number(d.guide.step)];
    subtitle=['','We’ll only ask about the options you choose.','Use whole rupees. Leave unrelated fields blank.','See what has already been paid on your behalf.','Use this checklist to finish on the official portal.'][Number(d.guide.step)];

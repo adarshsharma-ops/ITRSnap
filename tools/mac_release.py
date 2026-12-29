@@ -21,7 +21,7 @@ from package import FILES, ROOT
 
 DIST = ROOT / 'dist'
 STAGE = DIST / 'stage'
-VERSION = '0.5.1'
+VERSION = '0.5.9'
 TARGETS = {'arm64': 'arm64', 'x86_64': 'x64'}
 
 
@@ -59,7 +59,7 @@ def build_app(volume, arch):
     shutil.copyfile(STAGE / 'node', node)
     node.chmod(0o755)
     minimum = runtime_version(node, arch)
-    info = dict(plist, CFBundleShortVersionString=VERSION, CFBundleVersion='8',
+    info = dict(plist, CFBundleShortVersionString=VERSION, CFBundleVersion='10',
                 LSMinimumSystemVersion=minimum)
     (contents / 'Info.plist').write_bytes(plistlib.dumps(info))
     for name in stage_files:
@@ -130,6 +130,8 @@ def package_app(root, arch, work, test):
         env = dict(os.environ, PATH='/usr/bin:/bin')
         run(restored / 'Contents/MacOS/ITRSnap', '--self-test', env=env, timeout=150)
         print('PASS expanded Mac installer with embedded runtime')
+        from test_desktop import test_installed
+        test_installed(restored / 'Contents/Resources/Workspace', restored / 'Contents/MacOS/node')
     pkg.replace(DIST / pkg.name)
     print(pkg.name)
 

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ITRSnap · FAST-DS downloads</title>
+<link rel="stylesheet" href="panel.css">
+</head>
+<body>
+<header><div><span class="mark" aria-hidden="true">↘</span> ITRSnap</div><span class="pill">FAST-DS</span></header>
+<main>
+<h1>Get your reports</h1>
+<p id="intro">Use the signed-in portal tab. Keep it open and handle any portal or browser approvals there.</p>
+<section id="automatic" hidden>
+  <strong id="automaticPlan"></strong>
+  <p>This batch came from ITRSnap on this computer. Continue only if you just started it.</p>
+  <p>Allow temporary access to the tax portal, AIS and downloads. Sign in on the official website. ITRSnap waits for the dashboard, then requests your reports.</p>
+  <button class="main" id="approve">Allow &amp; sign in</button>
+  <button id="decline">Cancel</button>
+</section>
+<section id="setup" hidden>
+<label for="mode">Reports to request</label>
+<select id="mode">
+ <option value="all">5 filed returns + 4 foreign asset reports</option>
+ <option value="filed">Filed returns only · 5</option>
+ <option value="exchange">Foreign asset reports only · 4</option>
+</select>
+<p id="range"></p>
+<label for="code">Manual folder code <small>(optional)</small></label>
+<input id="code" autocomplete="off" spellcheck="false" maxlength="32" placeholder="Paste code from Documents">
+<p id="destination">Leave blank for ordinary downloads. With a code, allow temporary download management to route this batch. Use your Mac or Windows Downloads folder as the browser default.</p>
+<p id="access">To follow the AIS handoff, allow access to the two listed Compliance Portal sites when prompted. You can decline and run the helper on AIS separately.</p>
+<button id="start" class="main">Start downloads</button>
+</section>
+<section id="run" hidden>
+ <div class="row"><strong id="counts"></strong><span id="phase" class="pill"></span></div>
+ <progress id="meter" value="0" max="9" aria-label="Reports checked"></progress>
+ <div id="list"></div>
+</section>
+<p id="notice" role="status" aria-live="polite">Checking the selected tab…</p>
+<div class="row" id="tools">
+<button id="pause" hidden>Pause</button><button id="skip" hidden>Skip year</button><button id="stop" hidden>Stop</button>
+<button id="close" hidden>Close helper</button>
+</div>
+<footer id="foot">Keep ITRSnap open on Documents. Without a code, drop your downloads there together. Your browser may ask for confirmation.</footer>
+</main>
+<script src="route.js"></script>
+<script src="panel.js"></script>
+</body>
+</html>

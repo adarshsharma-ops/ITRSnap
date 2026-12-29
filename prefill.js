@@ -65,6 +65,12 @@
       }
     }
     if(tdsEntries.length)offer('tds',[sum(tdsEntries)],'TDS across reported sources');
+    // Salary TDS and chargeable income can identify payroll but cannot supply gross salary.
+    const salaryCredit=Array.isArray(salaryRows)&&salaryRows.every(r=>ok(r?.totalTDSSal))&&
+      salaryRows.some(r=>(!r.status||/^(?:active|final|f)$/i.test(r.status))&&
+        (r.totalTDSSal>0||ok(r.incChrgSal)&&r.incChrgSal>0));
+    if(salaryCredit&&!result.facts.some(x=>x.key==='salary')&&!result.issues.some(x=>x.key==='salary'))
+      issue('salary','A salary tax entry appears in this statement. Add Form 16 Part B from each employer or confirm gross salary.');
     const tcs=credits.scheduleTCS?.tcs;
     const payments=credits.taxPayments;
     const other=[];

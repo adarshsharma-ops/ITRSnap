@@ -7,7 +7,7 @@ const {createHash}=require('node:crypto');
 const git=(...args)=>execFileSync('git',args,{encoding:'utf8',maxBuffer:8*1024*1024});
 const paths=git('ls-files','--stage','-z').split('\0').filter(Boolean);
 if(!paths.length)throw Error('No staged or tracked files to check.');
-const safe=/^(?:LICENSE|(?:README|CONTRIBUTING|SECURITY|RESEARCH|PRIVACY|CODE_SIGNING)\.md|\.git(?:ignore|attributes)|ITRSnap\.cmd|(?:portal\/)?package(?:-lock)?\.json|[a-z0-9-]+\.(?:css|js)|portal\/[a-z0-9-]+\.cjs|tests\/[a-z0-9-]+(?:\.test\.js|\.cjs)|tools\/[\w-]+\.(?:cjs|swift|py)|tools\/windows\/(?:Build\.ps1|ITRSnap\.iss|Launcher\.cs)|vendor\/NOTICES\.txt|\.github\/(?:workflows\/(?:ci|desktop)\.yml|ISSUE_TEMPLATE\/bug_report\.yml|PULL_REQUEST_TEMPLATE\.md))$/;
+const safe=/^(?:browser-helper\/(?:manifest\.json|controls\.js|route\.js|bridge\.js|worker\.js|panel\.(?:js|css|html))|LICENSE|(?:README|CONTRIBUTING|SECURITY|RESEARCH|PRIVACY|CODE_SIGNING)\.md|\.git(?:ignore|attributes)|ITRSnap\.cmd|(?:portal\/)?package(?:-lock)?\.json|[a-z0-9-]+\.(?:css|js)|portal\/[a-z0-9-]+\.cjs|tests\/[a-z0-9-]+(?:\.test\.js|\.cjs)|tools\/[\w-]+\.(?:cjs|swift|py)|tools\/windows\/(?:Build\.ps1|ITRSnap\.iss|Launcher\.cs)|vendor\/NOTICES\.txt|\.github\/(?:workflows\/(?:ci|desktop)\.yml|ISSUE_TEMPLATE\/bug_report\.yml|PULL_REQUEST_TEMPLATE\.md))$/;
 const synthetic=/^(?:SYN[A-Z]{1,2}\d{4,5}[A-Z]|TESTX1234Q|OTHRX1234Q|ABCDE1234F|XYZB45678P)$/i;
 function requireCheck(ok,description){
  if(!ok)throw Error('Public release check failed. '+description);

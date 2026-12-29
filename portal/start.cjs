@@ -1,6 +1,7 @@
 'use strict';
 // A separate, temporary portal window. No browser profile reuse, credential
-// fields, screenshots, cookie export, API interception, localhost listener or server.
+// fields, screenshots, cookie export, or API interception. The separate opt-in folder
+// handoff accepts only temporary local pairing and fixed progress messages.
 const {newSequence,returnKeys,exchangeKeys}=require('./reports.cjs');
 const {chromium}=require('playwright-core');
 const {pathToFileURL}=require('node:url');
@@ -27,12 +28,28 @@ const ordinaryBrowser=new Set(['tax',...externalOnly]);
 // These links open in the user's ordinary browser with no control channel.
 async function openProvider(id){
  if(!ordinaryBrowser.has(id))throw Error('Unsupported provider');
+ return openURL(providers[id].url);
+}
+async function openHandoff(url){
+ if(!/^http:\/\/127\.0\.0\.1:\d{1,5}\/itrsnap-handoff-v1#[a-f0-9]{64}$/.test(url))throw Error('Invalid handoff');
+ return openURL(url);
+}
+async function openURL(url){
  const {execFile}=require('node:child_process');
- const url=providers[id].url;
  const [executable,args]=process.platform==='win32'?
    [path.join(process.env.SystemRoot||'C:\\Windows','System32','rundll32.exe'),['url.dll,FileProtocolHandler',url]]:
    process.platform==='darwin'?['/usr/bin/open',[url]]:['xdg-open',[url]];
  await require('node:util').promisify(execFile)(executable,args,{timeout:10000,windowsHide:true});
+}
+// Export just the allowlisted extension code. Never install an extension or
+// change the user's browser settings. A fresh directory avoids overwrites.
+async function exportBrowserHelper(){
+ const root=path.resolve(__dirname,'../browser-helper');
+ const files=['manifest.json','controls.js','route.js','bridge.js','worker.js','panel.js','panel.css','panel.html'];
+ const data=await Promise.all(files.map(name=>fs.readFile(path.join(root,name))));
+ const folder=await fs.mkdtemp(path.join(os.homedir(),'Downloads','ITRSnap-helper-'));
+ await Promise.all(files.map((name,i)=>fs.writeFile(path.join(folder,name),data[i],{flag:'wx',mode:0o600})));
+ return path.basename(folder);
 }
 function trusted(url,allowBlob=false,provider='tax'){
   if(!Object.hasOwn(providers,provider)||externalOnly.has(provider))return false;
@@ -145,7 +162,10 @@ async function taxDashboard(p){
  const menu=await visible(/^(?:e[- ]?file|annual information statement(?:\s*\(AIS\))?|AIS|view filed returns|download pre[- ]?filled data)$/i);
  return !!((session&&(dashboard||menu||onRoute))||(dashboard&&onRoute&&menu));
 }
-async function install(browser,app,localURL=appUrl,external=openProvider){
+async function install(browser,app,localURL=appUrl,external=openProvider,downloadsRoot,launch=external===openProvider?openHandoff:null){
+ const inbox=require('./inbox.cjs').createInbox(downloadsRoot,launch);
+ // The inbox serializes pickup, acknowledgment and close without retaining report bytes.
+ const deliver=command=>inbox(command).catch(()=>({error:'unavailable'}));
  let sequence=newSequence();
  let portal=null,provider='',busy=false,queue=[],seen=0,failed=0,denied=false;
  let flow=null;
@@ -208,17 +228,20 @@ async function install(browser,app,localURL=appUrl,external=openProvider){
   });
  }
  async function close(){
+  await deliver('inbox:close');
   const ctx=portal;portal=null;flow=null;denied=false;sequence=newSequence();provider='';queue=[];seen=0;failed=0;
   if(ctx)await ctx.close().catch(()=>{});
  }
  await app.exposeBinding('itrSnapPortal',async ({page,frame},command)=>{
   if(page!==app||frame!==app.mainFrame()||frame.url()!==localURL)return {error:'unavailable'};
   if(typeof command!=='string')return {error:'unavailable'};
+  if(command.startsWith('inbox:'))return portal?{error:'unavailable'}:deliver(command);
   if(command==='status'){await checkWindow();await updateFlow();return status()}
   if(busy)return {...status(),error:'busy'};
   busy=true;
   try{
    if(command==='close'){await close();return status()}
+   if(command==='export-helper'&&!portal)return {folder:await exportBrowserHelper()};
    if(command.startsWith('external:')){
      const id=command.slice(9);
      if(!ordinaryBrowser.has(id))return {...status(),error:'unavailable'};
@@ -369,12 +392,12 @@ async function main(){
    app.on('close',async()=>{await close();await browser.close().catch(()=>{})});
    await app.goto(appUrl);
    await app.evaluate(()=>{page='documents';render(true)});
-   await app.locator('[data-action="portal:connect"]').waitFor({state:'visible',timeout:6000});
+   await app.locator('[data-action="externalProvider:tax"]').waitFor({state:'visible',timeout:6000});
    if(await app.title()!=='ITRSnap · Indian tax workspace')throw Error('Incorrect local page');
    if(testing){
      if(!(await app.evaluate(async()=>typeof window.itrSnapPortal==='function'&&
        (await window.itrSnapPortal('status')).active===false)))throw Error('Unexpected portal state');
-     console.log('PASS desktop launcher · ITRSnap window, Documents, connected sign-in, no signed-in session');
+     console.log('PASS desktop launcher · ITRSnap window, Documents, regular browser sign-in, no signed-in session');
      await browser.close();return;
    }
    if(process.env.ITRSNAP_LAUNCHER==='1'){

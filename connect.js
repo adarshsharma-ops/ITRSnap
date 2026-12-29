@@ -1,7 +1,7 @@
 // Desktop sign-in is isolated from the local return. Only accepted downloads
 // and coarse status codes cross the bridge. A return never stores a session.
 function resetPickup(){
- Object.assign(intake,{source:'tax',evidence:[],returnClues:new Map(),comparison:newCompareState(),taxBlocked:false,connecting:false,auto:false,attempts:{},misses:{},nextCheck:0,until:0,queue:[],poll:false});taxPlanReset();
+ Object.assign(intake,{source:'tax',returnChecked:false,evidence:[],returnClues:new Map(),comparison:newCompareState(),taxBlocked:false,connecting:false,auto:false,attempts:{},misses:{},nextCheck:0,until:0,queue:[],poll:false});taxPlanReset();
 }
 const finishedReport=v=>['received','review','skipped','unlisted'].includes(v);
 const nextReport=()=>intake.queue.find(k=>!finishedReport(intake.attempts[k]));
@@ -15,7 +15,7 @@ function portalPane(){
  const info=intake.portal,active=!!info.active,id=info.provider||intake.source||'tax',src=reportSources[id];
  const targets=active?intake.queue:reportPlan(id,d);
  const options=Object.entries(reportSources).map(([key,value])=>`<option value="${key}" ${id===key?'selected':''}>${esc(value.name)}</option>`).join('');
- const sourceLabel=active?`<b>${esc(src.name)}</b>`:`<label>Where are your statements?<select id="documentProvider">${options}</select></label>`;
+ const sourceLabel=active?`<b>${esc(src.name)}</b>`:`<label>${helper()?'Connect a provider':'Where are your statements?'}<select id="documentProvider">${options}</select></label>`;
  const directions=providerInstructions(id);
  const supported=Object.hasOwn(connectionText,id);
  const open=helper()&&supported;
@@ -26,13 +26,14 @@ function portalPane(){
    const waiting=info.arriving||info.pending;
    return `${sourceLabel}
    <section class="box warn" role="alert">
-    <strong>The tax portal denied access</strong>
-    <p class="small">Automatic collection stopped. This message doesn’t explain why access was denied.</p>
+    <strong>The tax portal denied access in the assisted window</strong>
+    <p class="small">The site gave no reason. ITRSnap stopped and won’t retry. Your selection is still here.</p>
     <div id="pickup">${info.arriving?'<p>Waiting for a download to finish…</p>':info.pending?
      `<p>Import the files already downloaded before switching browsers.</p>${button('Import downloads','portal:collect','primary')}`:
-     `<p class="small">Open the official homepage in your usual browser and select <b>Login</b>. This will close the assisted window.</p>${button('Continue in browser','externalProvider:tax','primary')}`}</div>
+     `<p class="small"><b>${reportBatch()?batchLabel():yearLabel(intake.fy)}</b></p>
+      <p class="small">Switch to your usual browser to sign in and download the reports yourself. This closes the assisted window. ITRSnap can’t see your sign-in.</p>${browserSignIn()}`}</div>
     <div class="mt">${button('End session','portal:close','link')}${waiting?'<small>Ending clears uncollected files.</small>':''}</div>
-   </section><p id="bridge" role="status" class="small">${esc(intake.bridge)}</p>${reportHelp()}`;
+   </section><p id="bridge" role="status" class="small">${esc(intake.bridge)}</p>${reportHelp()}${browserHelp()}`;
  }
  if(id==='tax'&&(!active||info.stage))return taxPortalPane(sourceLabel);
  const externalLink=src.url?(helper()&&!supported?button('Open '+src.name,'externalProvider:'+id,'primary'):external(src.url,'Open '+src.name)):'';
@@ -55,7 +56,7 @@ function pickup(){
  return `${intake.queue.map(k=>`<div class="spread reportProgress"><span>${requestNames[k]}</span><b>${statusWords[intake.attempts[k]]||'Queued'}</b></div>`).join('')}
  ${intake.auto&&next?button('Skip this report','skipReport','link'):''}
  ${intake.queue.length&&!next?'<b>Finished checking reports. Review the results.</b>':''}
- <div>${pending||0} ready to import ${arriving?'· downloading…':''}</div>
+ ${pending||arriving?`<div>${pending||0} ready to import ${arriving?'· downloading…':''}</div>`:''}
  ${pending?button('Import downloads','portal:collect','primary'):''}
  <p class="small">Closing the session clears temporary downloads. ${failed?'An export failed or came from an unsupported site. Use a regular browser and upload that file.':''}</p>`;
 }
@@ -90,7 +91,7 @@ function reportUpdate(key,result){
  intake.bridge=requestNames[key]+' · '+(text[result]||text.manual);
 }
 function stopDenied(state){
- intake.portal=state;intake.taxBlocked=true;intake.bridge='';setAutomatic(false);
+ intake.portal=state;intake.taxBlocked=true;intake.preplanned=false;intake.bridge='';setAutomatic(false);
 }
 async function openTaxBrowser(){
  if(!helper()||intake.busy||intake.connecting||intake.source!=='tax')return;
@@ -100,12 +101,16 @@ async function openTaxBrowser(){
    const state=await window.itrSnapPortal('external:tax');
    if(session!==intake.session)return;
    if(state.denied)stopDenied(state);
-   if(state.error==='pending')intake.bridge='Finish importing the downloads first.';
+   if(state.error==='pending'||state.result==='external'&&state.active){
+     intake.portal=state;
+     intake.bridge='A download is still in the assisted window. Import it before continuing.';
+   }
    else if(state.error||state.result!=='external')throw Error('Browser launch failed');
    else{
      setAutomatic(false,true);
      intake.portal=state;intake.taxBrowser=true;
-     intake.bridge='Manual download selected. Choose Login on incometax.gov.in.';
+     intake.bridge='';
+     return true;
    }
  }catch{
    if(session===intake.session)intake.bridge='Couldn’t open your browser. Visit www.incometax.gov.in directly, choose Login and add your downloads here.';
@@ -115,6 +120,7 @@ async function openTaxBrowser(){
 }
 async function portalAction(command){
  if(!helper()||intake.busy||intake.connecting)return;
+ if(intake.taxBlocked&&intake.source==='tax'&&command!=='collect'&&command!=='close')return;
  if(command==='collect'&&evidenceOnly()&&intake.evidence.length>=32){alertUser('Remove a reference before importing another.');return}
  intake.connecting=true;const session=intake.session;
  const connect=command==='connect'||command==='planned',planned=command.startsWith('plan:');
@@ -149,7 +155,9 @@ async function portalAction(command){
      setAutomatic(false,true);intake.bridge='';intake.preplanned=false;
    }else if(connect&&!status.error)intake.bridge='';
    else if(command==='close'&&!status.error){
-     taxPlanReset();intake.bridge='Session closed. You can choose another provider.';
+     if(intake.taxBlocked&&intake.source==='tax')intake.chooseFirst=true;
+     else taxPlanReset();
+     intake.bridge='Session closed. You can choose another provider.';
    }
    else if(status.error){setAutomatic(false);intake.bridge='Could not finish automatically. Check the open window or add your downloaded files.'}
    else if(starting&&status.stage)intake.bridge='Check the connected portal window.';
@@ -191,12 +199,19 @@ async function portalAction(command){
  finally{
   if(session===intake.session){
     intake.connecting=false;
-    if(command==='close'||command==='changePlan')refreshInbox();
+    if(command==='close'||command==='changePlan'||connect||planned)refreshInbox();
     else if(!quiet||!intake.auto||!el('bridge'))bridgeDisplay();
     else showPickup();
     if(command==='collect')await handleProgress();
+    // The dashboard may already be ready when the connected window opens.
+    if(connect&&intake.preplanned&&statusReadyForPlan()&&page==='documents'){
+      intake.preplanned=false;await startTaxPlan();
+    }
   }
  }
+}
+function statusReadyForPlan(){
+ return intake.portal.stage==='choose'&&!intake.portal.denied&&!intake.portal.error&&intake.portal.active;
 }
 async function checkDownloads(){
  if(intake.portal.denied&&!intake.portal.arriving)return;
@@ -207,17 +222,17 @@ async function checkDownloads(){
    const state=await window.itrSnapPortal('status');
    if(session!==intake.session||!el('pickup')||intake.connecting||intake.busy||modal.open)return;
    if(state.denied){
-     if(!intake.portal.denied||JSON.stringify(state)!==JSON.stringify(intake.portal)){stopDenied(state);bridgeDisplay()}
+     if(!intake.portal.denied||JSON.stringify(state)!==JSON.stringify(intake.portal)){stopDenied(state);refreshInbox()}
      return;
    }
-   if(!state.active){setAutomatic(false,true);intake.portal={};intake.bridge='Window closed.';return bridgeDisplay()}
+   if(!state.active){setAutomatic(false,true);intake.portal={};intake.bridge='Window closed.';return refreshInbox()}
    if(state.stage&&state.stage!=='fetch'){
      if(JSON.stringify(state)!==JSON.stringify(intake.portal)){
        const justSignedIn=state.stage==='choose'&&intake.portal.stage==='login';
-       intake.portal=state;intake.bridge='';setAutomatic(false);bridgeDisplay();
+       intake.portal=state;intake.bridge='';setAutomatic(false);refreshInbox();
        if(justSignedIn){
          el('portalPanel')?.scrollIntoView({block:'nearest'});
-         if(intake.preplanned){intake.preplanned=false;await startTaxPlan()}
+         if(intake.preplanned&&statusReadyForPlan()){intake.preplanned=false;await startTaxPlan()}
        }
      }
      return;
@@ -247,6 +262,21 @@ async function checkDownloads(){
    await portalAction('sync:'+target);
  }catch{setAutomatic(false);intake.bridge='Pickup paused. Check the provider window.';bridgeDisplay()}
  finally{if(session===intake.session)intake.poll=false}
+}
+async function switchProvider(id){
+ if(!Object.hasOwn(reportSources,id)||intake.connecting||intake.busy)return;
+ if(!intake.portal.active||intake.source===id)return showSource(id);
+ if(intake.portal.pending||intake.portal.arriving||!checkPlanStatus()){
+   alertUser('Finish the current collection or end the session before switching.');return;
+ }
+ const session=intake.session;
+ promptBox('Switch to '+reportSources[id].name+'?',
+  '<p>This ends the current portal session. Figures already read will stay in this return.</p>',
+  'End session and switch',async()=>{
+   if(intake.session!==session||intake.portal.pending||intake.portal.arriving||!checkPlanStatus())return;
+   await portalAction('close');
+   if(intake.session===session&&!intake.portal.active)showSource(id);
+  });
 }
 function showSource(id){
  if(!Object.hasOwn(reportSources,id))return;

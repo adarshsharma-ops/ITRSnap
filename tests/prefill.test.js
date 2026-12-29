@@ -28,3 +28,17 @@ test('does not claim unrelated JSON or a filed ITR, or read unsupported historic
  for(const j of [{ITR:{ITR1:{}}},{partA:{},partB:{}},{ais:{interest:50}},{records:{salary:50000}}])assert.equal(get(j),null);
  assert.deepEqual(get({personalInfo:{},filingStatus:{},lastFiledITR:{salary:100000}}).facts,[]);
 });
+
+test('prefill salary withholding prompts for Form 16 only without a gross salary',()=>{
+ const salary=(row,form24q)=>get({form26as:{tdsOnSalaries:{tdsOnSalary:[row]}},form24q});
+ for(const row of [{totalTDSSal:90000},{totalTDSSal:0,incChrgSal:1200000}]){
+   const r=salary(row);
+   assert.deepEqual(values(r),{tds:row.totalTDSSal});
+   assert.equal(r.issues.filter(x=>x.key==='salary'&&x.message.includes('Form 16')).length,1);
+ }
+ const complete=salary({totalTDSSal:90000},{incomeDeductions:{salary:1200000,profitsInSalary:0,perquisitesValue:35000}});
+ assert.deepEqual(values(complete),{salary:1235000,perquisite:35000,tds:90000});
+ for(const r of [complete,salary({}),salary({totalTDSSal:0,incChrgSal:0}),salary({totalTDSSal:'bad'}),
+    salary({totalTDSSal:10,status:'Inactive'}),get({form26as:{tdsOnOthThanSals:{tdSonOthThanSal:[{tdsDeducted:800}]}}})])
+   assert.ok(!r.issues.some(x=>x.key==='salary'));
+});

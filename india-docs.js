@@ -75,11 +75,12 @@
       }
     }
     const ctx={raw,lines,tables,json,result,issue,fact,name:doc.name};
-    if(type==='26as')traces(ctx);
+    let salaryEntry=false;
+    if(type==='26as')salaryEntry=traces(ctx);
     else if(type==='form16')salary(ctx);
-    else annual(ctx);
+    else salaryEntry=annual(ctx);
     // A section 192 row is evidence of salary, not a gross salary amount.
-    if((type==='ais'&&/\bTDS-192\b/i.test(raw)||type==='26as'&&lines.some(x=>/^\d+\s*\^192\^/.test(x)))&&!result.facts.some(x=>x.key==='salary')){
+    if(salaryEntry&&!result.facts.some(x=>x.key==='salary')&&!result.issues.some(x=>x.key==='salary')){
       issue('salary','A salary tax entry appears in this statement. Add Form 16 Part B from each employer or confirm gross salary.');
     }
     return result;
@@ -139,7 +140,7 @@
   // the same money. Match the two where possible. Keep buyer-side TDS,
   // TCS and other parts out of the taxpayer's TDS claim.
   function traces({raw,fact,issue}){
-    let part='I',group,header,unsafe=false,hasTcs=false,hasSpecial=false;
+    let part='I',group,header,unsafe=false,hasTcs=false,hasSpecial=false,salaryEntry=false;
     const groups=[],totals=[];
     const addGroup=(total=null)=>{group={total,entries:[]};groups.push(group)};
     for(const line of raw.split(/[\n\f]/)){
@@ -162,7 +163,7 @@
         continue;
       }
       const isCollector=tan.test(s)&&!/\btan of\b/i.test(s);
-      const detail=/^(?:\d+\.?\s+)?(?:19[2-9]|9[2-9])[a-z]{0,3}(?:\([a-z]\))?\s+\d{1,2}[-/ ](?:[a-z]{3}|\d{1,2})[-/ ]\d{2,4}/i.test(s);
+      const detail=s.match(/^(?:\d+\.?\s+)?((?:19[2-9]|9[2-9])[a-z]{0,3}(?:\([a-z]\))?)\s+\d{1,2}[-/ ](?:[a-z]{3}|\d{1,2})[-/ ]\d{2,4}/i);
       const total=s.match(/^(?:grand\s+)?total\s+(?:tds(?:\s+(?:deposited|credited|deducted))?|tax deducted at source)(?:\s*\(.*?\))?\s*[:=]?\s*(?:₹\s*|rs\.?\s*)?([\d.,]+)$/i);
       if(total){const amount=val(total[1]);if(amount!==null)totals.push(amount);continue}
       if(!isCollector&&!detail&&!(header&&split&&/^\d+$/.test(cells[0])&&cells.length>header.deposited))continue;
@@ -181,6 +182,7 @@
       if(a===null||b===null||!same(a,b)||status&&!/^(?:F|final)$/i.test(status)){
         unsafe=true;continue;
       }
+      if(detail?.[1]==='192'&&b>0&&!/\binactive\b/i.test(s))salaryEntry=true;
       if(isCollector||atKnownColumns&&!header.isDetail&&!detail)addGroup(b);
       else {if(!group)addGroup();group.entries.push(b)}
     }
@@ -196,6 +198,7 @@
     if(unsafe)issue('tds','Check the full TDS credit in Form 26AS. Some entries are provisional, inconsistent or outside Part I.');
     else if(groups.length||totals.length)fact('tds',groups.length?total:totals[0],'Form 26AS · TDS deposited');
     else issue('tds','No complete TDS summary found. Try the original TRACES text file or check total TDS deposited.');
+    return salaryEntry;
   }
 
   function category(text){
@@ -210,6 +213,7 @@
   }
   function annual({name,lines,tables,json,result,fact,issue}){
     const ledger=new Map(),bad=new Set();
+    let salaryEntry=false;
     const priority={tis:5,summary:4,detail:3,sft:2,withheld:1};
     function track(key,v,kind,ref){
       if(!key)return;
@@ -231,7 +235,7 @@
       const status=idx(/^status$/);
       const tds=idx(/^(?:tdsdeposited|taxdeposited|tdscredited|totaltdsdeposited)$/);
       const deducted=idx(/^(?:tdsdeducted|taxdeducted|amountoftaxdeducted)$/);
-      const gross=idx(/^grosssalary$/);
+      const gross=idx(/^grosssalary$/),paid=idx(/^amountpaidcredited$/);
       const interest=idx(/^interestamount$/),dividend=idx(/^dividendamount$/),sale=idx(/^sales?consideration$/);
       const minor=idx(/^minorhead$/),tax=idx(/^totalabcd$/);
       if([amt,accepted,processed,tds,gross,interest,dividend,sale,tax].every(n=>n<0))return false;
@@ -247,6 +251,10 @@
           if(used.has(row[tsn]))return;
           used.add(row[tsn]);
         }
+        // Salary withholding grids may only show quarterly payments and credits.
+        const section192=/^TDS-192\b/i.test(clean(summary));
+        if((section192||key==='salary'&&(tds>=0||deducted>=0))&&
+           [paid,tds,deducted,section192?amt:-1].some(col=>col>=0&&val(row[col])>0))salaryEntry=true;
         if(tds>=0){
           if(deducted>=0&&val(row[deducted])!==val(row[tds]))bad.add('tds');
           else track('tds',row[tds],'detail','AIS · TDS deposited');
@@ -321,6 +329,7 @@
         if(m){
           const bits=m[2].match(/\s(\d+)\s+([\d,]+(?:\.\d{1,2})?)$/);
           const code=m[1].toUpperCase(),key=code.startsWith('TDS-')?({'TDS-194':'dividends','TDS-194K':'dividends','TDS-194A':'interest','TDS-193':'interest','TDS-ANNEX2':'salary'})[code]:category(m[1]+' '+m[2]);
+          if(/^TDS-192\b/.test(code)&&bits&&val(bits[2])>0&&!/\binactive\b/i.test(s))salaryEntry=true;
           if(!key)continue;
           if(!bits){bad.add(key);continue}
           if(seen.has(s))continue;
@@ -346,7 +355,8 @@
       fact(key,amount,best.values.length>1?'AIS · '+best.values.length+' contributing rows':best.ref);
     }
     for(const key of bad)if(!ledger.get(key)?.has('tis'))issue(key,'An AIS entry for '+key+' could not be confirmed. Check the final category total in TIS.');
-    if(!result.facts.length&&!result.issues.length&&!lines.some(x=>/\bTDS-192\b/i.test(x)))issue('','No usable AIS figures found. Try a text-based AIS PDF or Taxpayer Information Summary.');
+    if(!result.facts.length&&!result.issues.length&&!salaryEntry)issue('','No usable AIS figures found. Try a text-based AIS PDF or Taxpayer Information Summary.');
+    return salaryEntry;
   }
   const api=Object.freeze({parse});
   globalThis.IndiaDocs=api;

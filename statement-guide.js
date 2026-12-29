@@ -66,6 +66,37 @@ function statementNeeds(state){
  add('prefill','Pre-filled return JSON','An extra comparison of income and credits. It may omit transactions.',['tax'],seen('prefill')?'Read':'Optional');
  return rows;
 }
+// Requests are evidence prompts, separate from totals. A prefilled salary
+// does not mean we have seen an employer's certificate.
+function documentRequests(state){
+ const files=state.inbox.files,requests=[];
+ const has=(kind,key)=>files.some(f=>f.type===kind&&(!key||f.facts.some(x=>x.key===key)));
+ for(const item of statementNeeds(state)){
+   if(item.id==='form16'){
+     const partial=has('form16');
+     const otherEmployer=files.filter(f=>f.type==='form16'&&f.facts.some(x=>x.key==='salary')).length===1&&files.some(f=>f.type==='form16'&&f.issues?.some(i=>/another employer/i.test(i.message)));
+     if(has('form16','salary')&&!otherEmployer)continue;
+     const title=otherEmployer?'Another employer’s Form 16':partial?'Form 16 · Part B':'Form 16 from your employer';
+     const why=otherEmployer?'Your certificate mentions another employer. Check that you included their salary once.':
+       partial?'The certificate we read is missing the gross salary total. Look for Part B, row 1(d).':
+       'There’s a salary entry or payroll benefit to check. Your employer provides Form 16. Get Parts A and B from payroll or HR for each employer.';
+     requests.push({id:item.id,title,why});
+   }else if(item.id==='broker'&&['Get file','Check coverage'].includes(item.status)){
+     requests.push({id:item.id,title:item.status==='Get file'?'Broker or fund statement':'Missing details from your broker',why:item.detail,sources:item.sources});
+   }else if(item.id==='rsu'&&item.status==='Get file'){
+     requests.push({id:item.id,title:'Stock plan statement',why:item.detail,sources:item.sources});
+   }
+ }
+ return requests;
+}
+function missingDocuments(requests){
+ if(!requests.length)return '';
+ return `<section class="card" id="missingDocuments"><h2>What’s still missing?</h2>
+ <p class="subhead">Use these records to check the figures. You can also review the amounts below without adding files.</p>
+ ${requests.map(item=>`<article class="query" data-needed="${item.id}"><h3>${item.title}</h3><p>${item.why}</p>
+ ${item.sources&&helper()?'<div class="flex">'+item.sources.filter(id=>id!=='other').map(id=>button(reportSources[id].name,'gapSource:'+id,'link')).join('')+'</div>':''}
+ <div class="flex mt">${button(item.id==='form16'?'Add Form 16':'Add statement','pickDocs')}</div></article>`).join('')}</section>`;
+}
 function statementChecklist(){
  const list=statementNeeds(d);
  return `<section class="card finder" id="finder"><div class="spread"><h2>Which files do I need?</h2><span class="tag gray">FY 2025–26</span></div>
@@ -81,4 +112,4 @@ function providerInstructions(id){
  return `<ol class="small">${source.steps.map(x=>'<li>'+esc(x)+'</li>').join('')}${source.stock?'<li>Include April 2025 through March 2026 for income and January through December 2025 for holdings. Check sales, costs, dividends and foreign tax. Prefer CSV or Excel.</li>':''}</ol>
  ${source.help?external(source.help,'Official guide'):''}${source.stock&&id!=='fidelity'?' · '+external('https://www.morganstanley.com/atwork/employees/login','Find my stock plan'):''}`;
 }
-if(typeof module!=='undefined'&&module.exports)module.exports={statementNeeds,missingReports,reportSources,reportPlan};
+if(typeof module!=='undefined'&&module.exports)module.exports={documentRequests,statementNeeds,missingReports,reportSources,reportPlan};

@@ -211,6 +211,7 @@ function plan(d){
  };
  const missing=new Map(), forced=new Set();
  for(const q of flags){
+  if(q.key==='salary'&&q.message.startsWith('A salary tax entry')&&known(tax('form16','salary')))continue;
   if(q.key==='salaryTds'&&out.lines.some(x=>x.key==='tds')){out.notes.push(q.label+' · '+q.message);continue}
   if(q.key==='salaryTds'&&out.lines.some(x=>x.key==='salaryTds'))forced.add('tds');
   if(q.sourceType==='form16'&&q.key==='salary'&&active.filter(x=>x.type==='form16').length>1)forced.add('salary');

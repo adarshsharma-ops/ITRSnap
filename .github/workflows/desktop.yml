@@ -7,7 +7,15 @@ on:
     paths:
       - '.github/workflows/desktop.yml'
       - 'tools/package.py'
+      - 'browser-helper/**'
+      - 'portal/stores.cjs'
+      - 'portal/handoff.cjs'
+      - 'tools/extension_store.py'
       - 'tools/stage_desktop.py'
+      - 'tools/test_desktop.py'
+      - 'portal/inbox.cjs'
+      - 'tests/browser-queue.cjs'
+      - 'delivery.js'
       - 'tools/mac_release.py'
       - 'tools/Launcher.swift'
       - 'tools/windows/**'
@@ -17,6 +25,34 @@ permissions:
   contents: read
 
 jobs:
+  extension:
+    name: Browser store candidate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts --no-fund --no-audit
+      - run: npm ci --prefix portal --ignore-scripts --no-fund --no-audit
+      - run: npm run build
+      - run: npm run check:public
+      - run: node portal/node_modules/playwright-core/cli.js install --with-deps chromium
+      - run: node tests/store-ui.cjs
+      - run: npm run test:extension
+      - run: python3 tools/extension_store.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: github.ref == 'refs/heads/main'
+        with:
+          name: Browser-store-upload
+          path: dist/ITRSnap-extension-*.zip
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
   desktop:
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.runner }}
@@ -47,16 +83,23 @@ jobs:
       - run: npm run build
       - run: git diff --exit-code -- vendor/NOTICES.txt
       - run: npm run check:public
+      - name: Prepare an isolated browser for desktop tests
+        run: node portal/node_modules/playwright-core/cli.js install chromium
+      - name: Check pairing, file handling and browser setup
+        run: |
+          node --test tests/handoff.test.js tests/inbox.test.js tests/route.test.js
+          node tests/store-ui.cjs
+          node tests/delivery.cjs
       - name: Verify runtime and prepare desktop files
         run: python3 tools/stage_desktop.py
         if: runner.os == 'macOS'
       - name: Verify runtime and prepare Windows files
         run: python tools/stage_desktop.py
         if: runner.os == 'Windows'
-      - name: Verify the package and test the extracted Mac app
+      - name: Test Mac package, browser connection and report pickup
         if: runner.os == 'macOS'
         run: python3 tools/mac_release.py --test
-      - name: Test Windows setup, offline launch and removal
+      - name: Test Windows install, browser connection, report pickup and removal
         if: runner.os == 'Windows'
         shell: pwsh
         run: ./tools/windows/Build.ps1
@@ -65,6 +108,7 @@ jobs:
         run: |
           node -e "for (const f of process.argv.slice(1)) console.log(require('node:crypto').createHash('sha256').update(require('node:fs').readFileSync(f)).digest('hex'),f)" ITRSnap.html dist/${{ matrix.file }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.ref == 'refs/heads/main'
         with:
           name: ${{ matrix.name }}
           path: dist/${{ matrix.file }}

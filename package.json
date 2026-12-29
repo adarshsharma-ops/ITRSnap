@@ -7,7 +7,8 @@
   "scripts": {
     "build": "npm run bundle:readers && node build.js",
     "test": "node --test tests/*.test.js",
-    "test:ui": "node tests/browser.cjs && node tests/readers.cjs && node tests/documents.cjs && node tests/fast-guide.cjs && node tests/fast-three.cjs && node tests/collection.cjs && node tests/history.cjs",
+    "test:ui": "node tests/browser.cjs && node tests/readers.cjs && node tests/documents.cjs && node tests/fast-guide.cjs && node tests/fast-three.cjs && node tests/collection.cjs && node tests/delivery.cjs && node tests/store-ui.cjs && node tests/history.cjs && node tests/browser-controls.cjs",
+    "test:extension": "node tests/browser-queue.cjs && node tests/browser-queue.cjs --paired && node tests/browser-queue.cjs --auto && node tests/browser-queue.cjs --auto-reports && node tests/browser-queue.cjs --auto-stop && node tests/browser-queue.cjs --auto-deny",
     "check:public": "node tools/check-public.cjs",
     "start": "node portal/start.cjs",
     "bundle:readers": "node tools/bundle-readers.cjs",

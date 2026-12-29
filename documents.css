@@ -16,6 +16,7 @@
 .query .flex{margin-top:9px}.query .row input,.card .row select{margin-top:0}.query .row button{flex-shrink:0}
 .query button.link{font-weight:500;font-size:12px}
 .imports .lined small{line-height:1.45}
+@media(max-width:760px){.imports:has(#missingDocuments) .fileList{order:1}}
 .imports input[hidden],.imports [hidden]{display:none!important}
 #portalPanel ol{padding-left:16px}
 #pickup button{display:block;margin:10px 0}
@@ -24,6 +25,21 @@
 @media(max-width:980px){.imports{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 @media(max-width:760px){.imports{grid-template-columns:minmax(0,1fr)}.imports .stack:first-child{display:contents}.imports .stack:first-child>section:last-child{order:2}.welcomeHero .flex button{font-size:13px;padding:9px 12px}.imports .row{flex-wrap:wrap}.imports .row>div{flex:1;min-width:135px}.query .row input{flex:1}.imports .card h2{font-size:18px}}
 
+#fastDownloadStatus progress{width:100%;height:10px;accent-color:var(--teal);margin:8px 0}
+.reportYears{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:6px;margin:8px 0 14px}
+.reportYears span{display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap;font-size:12px;border-radius:7px;padding:7px 9px;background:#f3f5f4;color:#405651}
+.reportYears b{font-size:11px;font-weight:520}
+.reportYears .readYear{background:#def2e7;color:#095745}
+.reportYears .readYear b{font-weight:700}
+#nextDownload{border-left:3px solid var(--teal);padding:3px 0 3px 11px}
+#nextDownload .mobileMatchCount{display:none}
+@media(max-width:760px){#nextDownload .mobileMatchCount{display:block;color:var(--teal);font-size:13px;font-weight:600;margin-bottom:5px}}
+.deliveryCode{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:12px 0}
+.deliveryCode code{font-size:15px;user-select:all;letter-spacing:.04em;padding:6px 8px;background:#fff;border-radius:6px;color:#075346}
+#deliveryStatus:not(:empty){padding-top:6px;font-weight:600}
+#nextDownload b{font-size:14px}
+#nextDownload p{margin:5px 0}
+#taxFolderControls .flex{gap:10px}
 #portalPanel{padding:3px 5px 5px}
 #portalPanel label{font-size:17px;font-weight:650;letter-spacing:-.025em}
 #portalPanel select{font-size:14px;letter-spacing:normal}

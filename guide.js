@@ -30,16 +30,17 @@ function dueHelp(){
  `<div class="box warn">The published late filing window for this year has ended. Check your options with a professional before proceeding. ${external(returnGuide,'Review the rules')}</div>`;
 }
 function welcome(){
+ const connected=helper()&&!d.sample;
  return `<div class="grid welcome">
  <div class="stack">
   <section class="hero card welcomeHero">${scene()}
     <div class="caps">1 April 2025 – 31 March 2026</div>
-    <h2>Bring in your tax statements</h2>
-    <p>Add Form 16, AIS, 26AS and investment statements. We’ll match the figures and ask about gaps.</p>
-    <div class="flex"><button data-action="go:documents">${icon('upload')} ${d.inbox.files.length?'Review documents':'Get or upload documents'}</button><button class="alt" data-action="step:1">Enter manually</button></div>
+    <h2>${connected?'Start with the tax portal':'Bring in your tax statements'}</h2>
+    <p>${connected?'Choose how to collect your reports. We’ll compare the figures and ask for anything that’s still missing.':'Add your statements for offline review. For automatic collection, use the Mac or Windows app.'}</p>
+    <div class="flex"><button data-action="go:documents">${icon(connected?'lock':'upload')} ${d.inbox.files.length?'Review documents':connected?'Get my reports':'Get or upload documents'}</button><button class="alt" data-action="step:1">Enter manually</button></div>
   </section>
   <section class="card"><h2>How it works</h2>
-   ${[['Add your files','Choose a provider or drop your files in together.'],['Resolve differences','Check the sources and answer only what’s missing.'],['Check your tax and file','Review any differences, then submit and verify on the official portal.']].map(([t,p],i)=>`<div class="row lined"><span class="tile"><strong>${i+1}</strong></span><div><strong>${t}</strong><p class="muted">${p}</p></div></div>`).join('')}
+   ${[connected?['Connect to the tax portal','Complete sign-in on the official website.']:['Add your files','Choose a provider or drop your files in together.'],['Resolve differences','Check the sources and answer only what’s missing.'],['Check your tax and file','Review any differences, then submit and verify on the official portal.']].map(([t,p],i)=>`<div class="row lined"><span class="tile"><strong>${i+1}</strong></span><div><strong>${t}</strong><p class="muted">${p}</p></div></div>`).join('')}
   </section>
  </div>
  <div class="stack"><section class="card"><h2>Already filed or need help?</h2>

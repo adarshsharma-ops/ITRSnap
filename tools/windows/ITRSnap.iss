@@ -1,12 +1,12 @@
 [Setup]
 AppId=org.itrsnap.desktop
 AppName=ITRSnap
-AppVersion=0.5.1
+AppVersion=0.5.9
 AppPublisher=ITRSnap contributors
-VersionInfoVersion=0.5.1.0
+VersionInfoVersion=0.5.9.0
 VersionInfoProductName=ITRSnap
-VersionInfoProductVersion=0.5.1.0
-VersionInfoProductTextVersion=0.5.1.0
+VersionInfoProductVersion=0.5.9.0
+VersionInfoProductTextVersion=0.5.9.0
 DefaultDirName={localappdata}\Programs\ITRSnap
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible

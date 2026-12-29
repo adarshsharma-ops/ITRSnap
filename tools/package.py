@@ -28,13 +28,16 @@ RUNTIME = [
     "lib/utilsBundle.js", "lib/utilsBundle.js.LICENSE",
     "lib/server/chromium/appIcon.png",
 ]
+BROWSER_HELPER = ["browser-helper/" + name for name in (
+    "manifest.json", "controls.js", "route.js", "bridge.js", "worker.js", "panel.js", "panel.css", "panel.html"
+)]
 FILES = [
     "ITRSnap.html", "LICENSE", "README.md", "RESEARCH.md", "ITRSnap.cmd",
     "PRIVACY.md", "CODE_SIGNING.md", "SECURITY.md",
     "vendor/NOTICES.txt", "portal/start.cjs", "portal/package.json",
     "portal/package-lock.json", "portal/reports.cjs", "portal/tax-reports.cjs",
-    "portal/filed.cjs", "portal/exchange.cjs", "portal/period.cjs", "portal/groww.cjs", "portal/shareworks.cjs",
-] + [DEP + name for name in RUNTIME]
+    "portal/inbox.cjs", "portal/handoff.cjs", "portal/stores.cjs", "portal/filed.cjs", "portal/exchange.cjs", "portal/period.cjs", "portal/groww.cjs", "portal/shareworks.cjs",
+] + BROWSER_HELPER + [DEP + name for name in RUNTIME]
 
 
 def contents():
