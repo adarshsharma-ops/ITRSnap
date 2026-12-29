@@ -1,4 +1,10 @@
-"""Offline acceptance tests against the installed or extracted desktop files."""
+"""Offline acceptance tests against the installed or extracted desktop files.
+
+Prepare the disposable test browser with
+    node portal/node_modules/playwright-core/cli.js install chromium
+or set ITRSNAP_TEST_BROWSER to an existing Chrome for Testing executable.
+These settings affect only test runners, never the installed app.
+"""
 import hashlib
 import io
 import os

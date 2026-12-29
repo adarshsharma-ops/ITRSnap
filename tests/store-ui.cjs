@@ -22,9 +22,15 @@ function preview(edit){
  }finally{fs.rmSync(dir,{recursive:true,force:true})}
 }
 (async()=>{
- const future=preview(source=>source
-   .replace("edge:''","edge:'"+ids.edge+"'")
-   .replace('chrome:false,edge:false','chrome:true,edge:true'));
+ // Run all publication states even after the production Chrome switch changes.
+ const states=(chrome,edge)=>source=>source.replace(
+   /chrome:(?:false|true),edge:(?:false|true)/,
+   'chrome:'+chrome+',edge:'+edge);
+ const pending=preview(states(false,false));
+ const chromeOnly=preview(states(true,false));
+ const future=preview(source=>states(true,true)(source.replace("edge:''","edge:'"+ids.edge+"'")));
+ assert.deepEqual(chromeOnly(chrome),future(chrome));
+ assert.deepEqual(chromeOnly(edge),pending(edge));
  assert.equal(browserFor(chrome),'chrome');
  assert.equal(browserFor(edge),'edge');
  for(const agent of ['Mozilla Safari/605',chrome+' OPR/124','Android '+edge,undefined]){
@@ -34,11 +40,16 @@ function preview(edit){
  for(const id of ['https://example.invalid','z'.repeat(32),ids.chrome+'#foo',ids.chrome+'/path']){
    assert.throws(()=>preview(source=>source.replace(ids.chrome,id)),/Invalid ITRSnap store ID/);
  }
- assert.throws(()=>preview(source=>source.replace('edge:false','edge:true')),/Invalid ITRSnap store ID/);
+ assert.throws(()=>preview(states(false,true)),/Invalid ITRSnap store ID/);
  assert.equal(listing('toString'),null);
  for(const agent of [chrome,edge]){
-   const previewPage=launchPage(agent,ids);
-   assert.equal(listing(browserFor(agent)),null);
+   const previewPage=pending(agent);
+   // Actual app callers cannot inject a store ID or override publication.
+   const current=launchPage(agent,ids);
+   const linked=listing(browserFor(agent));
+   if(agent===edge)assert.equal(linked,null);
+   assert.deepEqual(current,linked?chromeOnly(agent):previewPage);
+   if(linked)assert.equal(linked.url,'https://chromewebstore.google.com/detail/'+ids.chrome);
    assert.doesNotMatch(previewPage.html,/href=|<script|Developer mode/);
    assert.doesNotMatch(previewPage.policy,/script-src/);
    assert.ok(!previewPage.html.includes(ids.chrome));
@@ -94,6 +105,6 @@ function preview(edit){
      assert.deepEqual(errors,[]);
      await tab.close();
    }
-   console.log('PASS submitted Chrome ID, disabled listings, future store links, no external request, one local retry on return and setup hidden once connected');
+   console.log('PASS submitted Chrome ID, pending and published configurations, store links, no external request, one local retry on return and setup hidden once connected');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
